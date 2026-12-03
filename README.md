@@ -295,6 +295,12 @@ Si une invention doit sauvegarder des résultats ou partager des données :
 
 Ne place jamais de secret côté navigateur. Les clés privées et opérations sensibles doivent rester côté serveur.
 
+Le guide du musée reçoit les messages via `POST /api/chat` au format
+`{ "message": "..." }`. Il lit `src/inventions/copilote/musee_data.json` et utilise
+le modèle Gemini `gemini-3.5-flash-lite` via son endpoint compatible OpenAI. Configure
+`GEMINI_API_KEY` uniquement dans l'environnement serveur. Sans cette variable, l'API répond
+`503` ; ne place jamais la clé dans le code ou dans une variable `NEXT_PUBLIC_*`.
+
 ## 8. Déploiement Railway
 
 Le projet est une seule application Next.js : un seul service Railway suffit pour commencer.

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { SiteHeader } from "@/components/layout/site-header";
+import { CopilotWidget } from "@/inventions/copilote/components/copilot-widget";
 
 export const metadata: Metadata = {
   title: "Musée Pau'liakov",
@@ -15,6 +16,7 @@ export default function RootLayout({
       <body>
         <SiteHeader />
         {children}
+        <CopilotWidget />
       </body>
     </html>
   );

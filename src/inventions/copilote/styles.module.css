@@ -1,0 +1,293 @@
+.widget {
+  position: fixed;
+  z-index: 60;
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  left: max(1rem, env(safe-area-inset-left));
+  display: flex;
+  width: min(23rem, calc(100vw - 2rem));
+  flex-direction: column;
+  gap: .65rem;
+  align-items: flex-start;
+  color: #2b2118;
+}
+
+.panel {
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid #8a6743;
+  border-radius: 1.15rem;
+  background: #f4e8d1;
+  box-shadow: 0 14px 40px rgb(0 0 0 / 35%);
+}
+
+.panel[hidden] {
+  display: none;
+}
+
+.guide {
+  display: flex;
+  align-items: flex-end;
+  gap: .35rem;
+  padding: .8rem .75rem .45rem;
+}
+
+.mascot {
+  width: 5.2rem;
+  height: auto;
+  flex: 0 0 5.2rem;
+}
+
+.speechBubble {
+  position: relative;
+  margin-bottom: 1.2rem;
+  padding: .75rem .85rem;
+  border: 1px solid #b99a72;
+  border-radius: 1rem 1rem 1rem .25rem;
+  background: #fffaf0;
+  color: #34271b;
+  font-size: .9rem;
+  line-height: 1.5;
+}
+
+.speechBubble::before {
+  position: absolute;
+  bottom: .7rem;
+  left: -.48rem;
+  width: .8rem;
+  height: .8rem;
+  border-bottom: 1px solid #b99a72;
+  border-left: 1px solid #b99a72;
+  background: #fffaf0;
+  content: "";
+  transform: rotate(45deg);
+}
+
+.title {
+  margin: 0 0 .25rem;
+  color: #49352a;
+  font-size: .95rem;
+  font-weight: 700;
+}
+
+.speechBubble p {
+  margin: 0;
+}
+
+.offlineWorks {
+  display: grid;
+  gap: .35rem;
+  margin: .65rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.offlineWork details {
+  overflow: hidden;
+  border: 1px solid #d5c2a4;
+  border-radius: .6rem;
+  background: #fffdf8;
+}
+
+.offlineWork summary {
+  padding: .45rem .55rem;
+  color: #49352a;
+  cursor: pointer;
+  font-size: .82rem;
+  font-weight: 700;
+}
+
+.offlineWork summary:focus-visible {
+  outline: 2px solid #177b72;
+  outline-offset: -2px;
+}
+
+.offlineDescription {
+  margin: 0 !important;
+  padding: 0 .55rem .5rem;
+  color: #655541;
+  font-size: .78rem;
+}
+
+.form {
+  padding: .7rem .85rem .8rem;
+  border-top: 1px solid #d5c2a4;
+}
+
+.label {
+  display: block;
+  margin-bottom: .35rem;
+  color: #49352a;
+  font-size: .8rem;
+  font-weight: 700;
+}
+
+.inputRow {
+  display: flex;
+  gap: .4rem;
+}
+
+.input {
+  min-width: 0;
+  flex: 1;
+  border: 1px solid #9a8060;
+  border-radius: .65rem;
+  padding: .65rem .7rem;
+  background: #fffdf8;
+  color: #2b2118;
+  font: inherit;
+  font-size: .9rem;
+}
+
+.input:focus-visible,
+.toggle:focus-visible,
+.sendButton:focus-visible {
+  outline: 3px solid #177b72;
+  outline-offset: 2px;
+}
+
+.sendButton {
+  display: grid;
+  width: 2.7rem;
+  flex: 0 0 2.7rem;
+  place-items: center;
+  border: 1px solid #54402d;
+  border-radius: .65rem;
+  background: #54402d;
+  color: white;
+  cursor: pointer;
+}
+
+.sendButton:disabled {
+  cursor: not-allowed;
+  opacity: .5;
+}
+
+.loadingIndicator {
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid rgb(255 255 255 / 45%);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.note {
+  margin: .45rem 0 0;
+  color: #655541;
+  font-size: .72rem;
+  line-height: 1.4;
+}
+
+.documentationLink {
+  display: inline-block;
+  margin-top: .5rem;
+  color: #655541;
+  font-size: .75rem;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.documentationLink:focus-visible {
+  outline: 2px solid #177b72;
+  outline-offset: 3px;
+}
+
+.toggle {
+  position: relative;
+  display: grid;
+  width: 4.5rem;
+  height: 4.5rem;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+  background: transparent;
+  color: #fffaf0;
+  cursor: pointer;
+}
+
+.togglePortrait {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  place-items: end center;
+  border: 2px solid #e6ca94;
+  border-radius: 50%;
+  background: radial-gradient(circle at 48% 30%, #fff8e9, #d8bc8d 82%);
+  box-shadow: 0 5px 18px rgb(0 0 0 / 35%);
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.launcherMascot {
+  width: 3.65rem;
+  height: auto;
+  transform: translateY(.2rem);
+}
+
+.toggleBadge {
+  position: absolute;
+  right: -.15rem;
+  bottom: -.05rem;
+  display: grid;
+  width: 1.8rem;
+  height: 1.8rem;
+  place-items: center;
+  border: 2px solid #f4e8d1;
+  border-radius: 50%;
+  background: #385047;
+  color: #fff8e9;
+}
+
+.toggleTooltip {
+  position: absolute;
+  bottom: .55rem;
+  left: calc(100% + .65rem);
+  border: 1px solid #d8b783;
+  border-radius: 999px;
+  padding: .45rem .7rem;
+  background: #49352a;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 22%);
+  color: #fffaf0;
+  font-size: .8rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-.25rem);
+  transition: opacity 140ms ease, transform 140ms ease;
+}
+
+.toggle:hover .togglePortrait,
+.toggle:focus-visible .togglePortrait {
+  box-shadow: 0 8px 22px rgb(0 0 0 / 42%);
+  transform: translateY(-2px);
+}
+
+.toggle:hover .toggleTooltip,
+.toggle:focus-visible .toggleTooltip {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+@media (max-width: 480px) {
+  .widget {
+    left: max(.75rem, env(safe-area-inset-left));
+  }
+
+  .toggle {
+    width: 4rem;
+    height: 4rem;
+  }
+
+  .launcherMascot {
+    width: 3.3rem;
+  }
+}
