@@ -1,11 +1,12 @@
-// components/casino/slot-machine.tsx
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useCasino } from "./casino-context";
 import { casinoSound } from "./sound";
 import styles from "../styles.module.css";
 import { PixelChip } from "./pixel-chips";
+import { MUSEUM_RUBRICS, type MuseumRubric } from "./museum-catalog";
 
 type TechFamily = "pascal" | "eco" | "quantum" | "chrono";
 type ResultTier = "jackpot" | "synergy" | "discovery" | "consolation";
@@ -23,10 +24,13 @@ type ReelSymbol = {
   id: string;
   label: string;
   shortLabel: string;
+  category: string;
+  href: string;
   family: TechFamily;
   familyName: string;
   sprite: SpriteKey;
   accentClass: string;
+  casinoBadge: string;
 };
 
 type InventionBlueprint = {
@@ -44,7 +48,10 @@ type InventionBlueprint = {
   duelWinner: "player" | "rival" | "tie";
   tier: ResultTier;
   tierLabel: string;
+  matchedRubrics: MuseumRubric[];
 };
+
+const BET_STEPS = [10, 25, 50] as const;
 
 const TIER_RANK: Record<ResultTier, number> = {
   jackpot: 4,
@@ -61,12 +68,61 @@ const CYCLIC_ORDERS = new Set([
   "chrono-pascal-eco",
 ]);
 
-function PixelSprite({ sprite }: { sprite: SpriteKey }) {
+const WIN_PARTICLES = [
+  { tx: "-140px", ty: "-95px", delay: "0s" },
+  { tx: "145px", ty: "-90px", delay: "0.08s" },
+  { tx: "-180px", ty: "-25px", delay: "0.14s" },
+  { tx: "185px", ty: "-20px", delay: "0.18s" },
+  { tx: "-95px", ty: "-130px", delay: "0.05s" },
+  { tx: "100px", ty: "-125px", delay: "0.12s" },
+  { tx: "-125px", ty: "55px", delay: "0.2s" },
+  { tx: "130px", ty: "60px", delay: "0.24s" },
+] as const;
+
+const SLOT_VISUAL_SLOTS: Array<{
+  family: TechFamily;
+  accentClass: string;
+  casinoBadge: string;
+  sprites: [SpriteKey, SpriteKey, SpriteKey];
+}> = [
+  {
+    family: "pascal",
+    accentClass: "text-amber-300 border-amber-300 bg-amber-400/15",
+    casinoBadge: "777",
+    sprites: ["gear", "gear", "gear"],
+  },
+  {
+    family: "eco",
+    accentClass: "text-emerald-300 border-emerald-300 bg-emerald-400/15",
+    casinoBadge: "BAR",
+    sprites: ["sun", "bolt", "sun"],
+  },
+  {
+    family: "quantum",
+    accentClass: "text-cyan-300 border-cyan-300 bg-cyan-400/15",
+    casinoBadge: "♦",
+    sprites: ["atom", "chip", "rocket"],
+  },
+  {
+    family: "chrono",
+    accentClass: "text-rose-300 border-rose-300 bg-rose-400/15",
+    casinoBadge: "★",
+    sprites: ["hourglass", "eye", "hourglass"],
+  },
+];
+
+function PixelSprite({
+  sprite,
+  sizeClass = "h-10 w-10",
+}: {
+  sprite: SpriteKey;
+  sizeClass?: string;
+}) {
   return (
     <svg
       viewBox="0 0 16 16"
       shapeRendering="crispEdges"
-      className="h-10 w-10"
+      className={sizeClass}
       aria-hidden="true"
     >
       {sprite === "gear" && (
@@ -170,7 +226,7 @@ function PixelAvatar({ variant }: { variant: "pascal" | "mere" }) {
     <svg
       viewBox="0 0 12 12"
       shapeRendering="crispEdges"
-      className="h-7 w-7 shrink-0 border-2 border-black bg-[#090d16]"
+      className="h-8 w-8 shrink-0 border-2 border-amber-300/70 bg-[#090d16]"
       aria-hidden="true"
     >
       {variant === "pascal" ? (
@@ -197,135 +253,38 @@ function PixelAvatar({ variant }: { variant: "pascal" | "mere" }) {
   );
 }
 
-const REEL_SYMBOLS: [ReelSymbol[], ReelSymbol[], ReelSymbol[]] = [
-  [
-    {
-      id: "r1-pascal",
-      label: "Engrenages de Pascal",
-      shortLabel: "Pascal",
-      family: "pascal",
-      familyName: "MÉCANIQUE",
-      sprite: "gear",
-      accentClass: "text-amber-300 border-amber-300 bg-amber-300/15",
-    },
-    {
-      id: "r1-eco",
-      label: "Collecteur Solaire",
-      shortLabel: "Solaire",
-      family: "eco",
-      familyName: "ÉNERGIE",
-      sprite: "sun",
-      accentClass: "text-emerald-300 border-emerald-300 bg-emerald-300/15",
-    },
-    {
-      id: "r1-quantum",
-      label: "Noyau Quantique",
-      shortLabel: "Quantique",
-      family: "quantum",
-      familyName: "QUANTIQUE",
-      sprite: "atom",
-      accentClass: "text-cyan-300 border-cyan-300 bg-cyan-300/15",
-    },
-    {
-      id: "r1-chrono",
-      label: "Flux Temporel",
-      shortLabel: "Chrono",
-      family: "chrono",
-      familyName: "CHRONO",
-      sprite: "hourglass",
-      accentClass: "text-rose-300 border-rose-300 bg-rose-300/15",
-    },
-  ],
-  [
-    {
-      id: "r2-pascal",
-      label: "Calculateur Mécanique",
-      shortLabel: "Automate",
-      family: "pascal",
-      familyName: "MÉCANIQUE",
-      sprite: "gear",
-      accentClass: "text-amber-300 border-amber-300 bg-amber-300/15",
-    },
-    {
-      id: "r2-eco",
-      label: "Turbine Biosourcée",
-      shortLabel: "Bio-Turbine",
-      family: "eco",
-      familyName: "ÉNERGIE",
-      sprite: "bolt",
-      accentClass: "text-emerald-300 border-emerald-300 bg-emerald-300/15",
-    },
-    {
-      id: "r2-quantum",
-      label: "Matrice Neuronale",
-      shortLabel: "IA Neurale",
-      family: "quantum",
-      familyName: "QUANTIQUE",
-      sprite: "chip",
-      accentClass: "text-cyan-300 border-cyan-300 bg-cyan-300/15",
-    },
-    {
-      id: "r2-chrono",
-      label: "Lentille de Phase",
-      shortLabel: "Optique",
-      family: "chrono",
-      familyName: "CHRONO",
-      sprite: "eye",
-      accentClass: "text-rose-300 border-rose-300 bg-rose-300/15",
-    },
-  ],
-  [
-    {
-      id: "r3-pascal",
-      label: "Horloge Universelle",
-      shortLabel: "Horloge",
-      family: "pascal",
-      familyName: "MÉCANIQUE",
-      sprite: "gear",
-      accentClass: "text-amber-300 border-amber-300 bg-amber-300/15",
-    },
-    {
-      id: "r3-eco",
-      label: "Cité Autonome",
-      shortLabel: "Éco-Cité",
-      family: "eco",
-      familyName: "ÉNERGIE",
-      sprite: "sun",
-      accentClass: "text-emerald-300 border-emerald-300 bg-emerald-300/15",
-    },
-    {
-      id: "r3-quantum",
-      label: "Propulseur Orbital",
-      shortLabel: "Spatial",
-      family: "quantum",
-      familyName: "QUANTIQUE",
-      sprite: "rocket",
-      accentClass: "text-cyan-300 border-cyan-300 bg-cyan-300/15",
-    },
-    {
-      id: "r3-chrono",
-      label: "Archive du Futur",
-      shortLabel: "Mémoire",
-      family: "chrono",
-      familyName: "CHRONO",
-      sprite: "hourglass",
-      accentClass: "text-rose-300 border-rose-300 bg-rose-300/15",
-    },
-  ],
-];
+/**
+ * Construit les 3 rouleaux (4 crans chacun) directement depuis les rubriques du musée.
+ */
+function buildMuseumReels(): [ReelSymbol[], ReelSymbol[], ReelSymbol[]] {
+  const buildReel = (reelIdx: 0 | 1 | 2): ReelSymbol[] =>
+    SLOT_VISUAL_SLOTS.map((slot, slotIdx) => {
+      // Décalage circulaire par rouleau pour varier les rubriques affichées
+      const rubric =
+        MUSEUM_RUBRICS[(slotIdx + reelIdx) % MUSEUM_RUBRICS.length];
+      return {
+        id: `r${reelIdx + 1}-${rubric.slug}-${slotIdx}`,
+        label: rubric.title,
+        shortLabel: rubric.shortTitle,
+        category: rubric.category,
+        href: rubric.href,
+        family: slot.family,
+        familyName: rubric.category.toUpperCase(),
+        sprite: slot.sprites[reelIdx],
+        accentClass: slot.accentClass,
+        casinoBadge: slot.casinoBadge,
+      };
+    });
 
-const CHIP_STYLES: Record<number, string> = {
-  10: "bg-emerald-600 border-2 border-emerald-200 text-white",
-  25: "bg-rose-600 border-2 border-rose-200 text-white",
-  50: "bg-amber-400 border-2 border-amber-100 text-[#1a1202]",
-};
+  return [buildReel(0), buildReel(1), buildReel(2)];
+}
 
 export function SlotMachine() {
-  const { chips, isMuted, placeBet, awardChips } = useCasino();
+  const { chips, isHydrated, isMuted, placeBet, awardChips } = useCasino();
+
+  const reelSymbols = useMemo(() => buildMuseumReels(), []);
 
   const [indices, setIndices] = useState<[number, number, number]>([0, 2, 1]);
-  const [heldReel, setHeldReel] = useState<number | null>(null);
-  const [canHold, setCanHold] = useState<boolean>(false);
   const [bet, setBet] = useState<number>(10);
   const [isSpinning, setIsSpinning] = useState<boolean>(false);
   const [isGeneratingAi, setIsGeneratingAi] = useState<boolean>(false);
@@ -344,18 +303,25 @@ export function SlotMachine() {
     };
   }, []);
 
-  const toggleHold = (reelIndex: number) => {
-    if (isSpinning || !canHold) return;
-    casinoSound.play("click", isMuted);
-    setHeldReel((prev) => (prev === reelIndex ? null : reelIndex));
+  const stepBet = (direction: -1 | 1) => {
+    if (isSpinning) return;
+    const currentIdx = BET_STEPS.indexOf(bet as (typeof BET_STEPS)[number]);
+    const nextIdx = Math.min(
+      BET_STEPS.length - 1,
+      Math.max(0, currentIdx + direction)
+    );
+    if (nextIdx !== currentIdx) {
+      setBet(BET_STEPS[nextIdx]);
+      casinoSound.play("chip", isMuted);
+    }
   };
 
   const classifyCombination = (
     combo: [number, number, number]
   ): { tier: ResultTier; tierLabel: string; multiplier: number; code: string } => {
-    const s1 = REEL_SYMBOLS[0][combo[0]];
-    const s2 = REEL_SYMBOLS[1][combo[1]];
-    const s3 = REEL_SYMBOLS[2][combo[2]];
+    const s1 = reelSymbols[0][combo[0]];
+    const s2 = reelSymbols[1][combo[1]];
+    const s3 = reelSymbols[2][combo[2]];
     const code = `${s1.shortLabel}-${s2.shortLabel}-${s3.shortLabel}`;
     const familyChain = `${s1.family}-${s2.family}-${s3.family}`;
 
@@ -371,7 +337,7 @@ export function SlotMachine() {
     if (s1.family === s2.family || s2.family === s3.family) {
       return {
         tier: "synergy",
-        tierLabel: "◆ SYNERGIE DIRECTE (×1.5)",
+        tierLabel: "◆ SYNERGIE DE SALLES (×1.5)",
         multiplier: 1.5,
         code,
       };
@@ -380,7 +346,7 @@ export function SlotMachine() {
     if (CYCLIC_ORDERS.has(familyChain)) {
       return {
         tier: "discovery",
-        tierLabel: "✦ CYCLE ÉVOLUTIF (×1.2)",
+        tierLabel: "✦ PARCOURS DU MUSÉE (×1.2)",
         multiplier: 1.2,
         code,
       };
@@ -402,13 +368,24 @@ export function SlotMachine() {
     const pClass = classifyCombination(playerIndices);
     const rClass = classifyCombination(rivalIndices);
 
-    const s1 = REEL_SYMBOLS[0][playerIndices[0]];
-    const s2 = REEL_SYMBOLS[1][playerIndices[1]];
-    const s3 = REEL_SYMBOLS[2][playerIndices[2]];
+    const s1 = reelSymbols[0][playerIndices[0]];
+    const s2 = reelSymbols[1][playerIndices[1]];
+    const s3 = reelSymbols[2][playerIndices[2]];
 
-    const r1 = REEL_SYMBOLS[0][rivalIndices[0]];
-    const r2 = REEL_SYMBOLS[1][rivalIndices[1]];
-    const r3 = REEL_SYMBOLS[2][rivalIndices[2]];
+    const r1 = reelSymbols[0][rivalIndices[0]];
+    const r2 = reelSymbols[1][rivalIndices[1]];
+    const r3 = reelSymbols[2][rivalIndices[2]];
+
+    // Rubriques uniques du musée tirées sur cette manche (pour accès direct)
+    const uniqueHrefs = new Set<string>();
+    const matchedRubrics: MuseumRubric[] = [];
+    for (const sym of [s1, s2, s3]) {
+      if (!uniqueHrefs.has(sym.href)) {
+        uniqueHrefs.add(sym.href);
+        const found = MUSEUM_RUBRICS.find((r) => r.href === sym.href);
+        if (found) matchedRubrics.push(found);
+      }
+    }
 
     const playerRank = TIER_RANK[pClass.tier];
     const rivalRank = TIER_RANK[rClass.tier];
@@ -426,34 +403,34 @@ export function SlotMachine() {
 
     const title =
       pClass.tier === "jackpot"
-        ? `PROTOTYPE ULTIME : ${s3.label} × ${s1.label}`
+        ? `FUSION ULTIME : ${s1.label} × ${s3.label}`
         : pClass.tier === "synergy"
-        ? `${s3.label} couplé à ${s2.shortLabel}`
+        ? `Synergie : ${s1.label} + ${s2.label}`
         : pClass.tier === "discovery"
-        ? `Cycle : ${s1.shortLabel} -> ${s2.shortLabel} -> ${s3.shortLabel}`
-        : `Essai raté : ${s1.shortLabel} + ${s2.shortLabel}`;
+        ? `Parcours : ${s1.shortLabel} -> ${s2.shortLabel} -> ${s3.shortLabel}`
+        : `Essai expérimental : ${s1.shortLabel} + ${s2.shortLabel}`;
 
     return {
       code: pClass.code,
       title,
       pitch:
         basePayout > 0
-          ? `Couplage validé entre ${s1.label}, ${s2.label} et ${s3.label}.`
-          : `Les étages ${s1.shortLabel}, ${s2.shortLabel} et ${s3.shortLabel} manquent de continuité.`,
+          ? `Passerelle validée entre les salles « ${s1.label} », « ${s2.label} » et « ${s3.label} ».`
+          : `Les rubriques « ${s1.shortLabel} », « ${s2.shortLabel} » et « ${s3.shortLabel} » manquent de résonance.`,
       viability:
         pClass.tier === "jackpot"
           ? "98 % — RENDEMENT MAX"
           : pClass.tier === "synergy"
           ? "82 % — CIRCUIT STABLE"
           : pClass.tier === "discovery"
-          ? "74 % — CYCLE COHÉRENT"
+          ? "74 % — PARCOURS COHÉRENT"
           : "41 % — COURT-CIRCUIT",
       rivalSummary: `${r1.shortLabel} × ${r2.shortLabel} -> ${r3.shortLabel}`,
       rivalTaunt:
         duelWinner === "player"
-          ? "Automate de Méré : « Votre circuit pixel surclasse mon prototype ! »"
+          ? "Automate de Méré : « Votre combinaison de salles surclasse mon prototype ! »"
           : duelWinner === "rival"
-          ? "Automate de Méré : « Mon assemblage l'emporte sur cette manche ! »"
+          ? "Automate de Méré : « Mon assemblage du musée l'emporte sur cette manche ! »"
           : "Automate de Méré : « Égalité parfaite sur le banc d'essai ! »",
       croupierVerdict:
         duelBonus > 0
@@ -468,6 +445,7 @@ export function SlotMachine() {
       duelWinner,
       tier: pClass.tier,
       tierLabel: pClass.tierLabel,
+      matchedRubrics,
     };
   };
 
@@ -524,7 +502,7 @@ export function SlotMachine() {
   const handleSpin = () => {
     if (isSpinning || chips < bet) return;
 
-    const betAccepted = placeBet(bet, `Borne Pixel (${bet} jetons)`);
+    const betAccepted = placeBet(bet, `Borne Musée (${bet} jetons)`);
     if (!betAccepted) return;
 
     setIsSpinning(true);
@@ -532,30 +510,22 @@ export function SlotMachine() {
     casinoSound.play("spin", isMuted);
 
     const targetIndices: [number, number, number] = [
-      heldReel === 0
-        ? indices[0]
-        : Math.floor(Math.random() * REEL_SYMBOLS[0].length),
-      heldReel === 1
-        ? indices[1]
-        : Math.floor(Math.random() * REEL_SYMBOLS[1].length),
-      heldReel === 2
-        ? indices[2]
-        : Math.floor(Math.random() * REEL_SYMBOLS[2].length),
+      Math.floor(Math.random() * reelSymbols[0].length),
+      Math.floor(Math.random() * reelSymbols[1].length),
+      Math.floor(Math.random() * reelSymbols[2].length),
     ];
 
     const rivalIndices: [number, number, number] = [
-      Math.floor(Math.random() * REEL_SYMBOLS[0].length),
-      Math.floor(Math.random() * REEL_SYMBOLS[1].length),
-      Math.floor(Math.random() * REEL_SYMBOLS[2].length),
+      Math.floor(Math.random() * reelSymbols[0].length),
+      Math.floor(Math.random() * reelSymbols[1].length),
+      Math.floor(Math.random() * reelSymbols[2].length),
     ];
-
-    const usedHoldOnThisSpin = heldReel !== null;
 
     const tickInterval = window.setInterval(() => {
       setIndices((prev) => [
-        heldReel === 0 ? prev[0] : (prev[0] + 1) % REEL_SYMBOLS[0].length,
-        heldReel === 1 ? prev[1] : (prev[1] + 1) % REEL_SYMBOLS[1].length,
-        heldReel === 2 ? prev[2] : (prev[2] + 1) % REEL_SYMBOLS[2].length,
+        (prev[0] + 1) % reelSymbols[0].length,
+        (prev[1] + 1) % reelSymbols[1].length,
+        (prev[2] + 1) % reelSymbols[2].length,
       ]);
     }, 75);
 
@@ -563,9 +533,6 @@ export function SlotMachine() {
       window.clearInterval(tickInterval);
       setIndices(targetIndices);
       setIsSpinning(false);
-
-      setHeldReel(null);
-      setCanHold(!usedHoldOnThisSpin);
 
       const result = evaluateDuel(targetIndices, rivalIndices, bet);
       setBlueprint(result);
@@ -591,14 +558,14 @@ export function SlotMachine() {
       }
 
       const playerLabels: [string, string, string] = [
-        REEL_SYMBOLS[0][targetIndices[0]].label,
-        REEL_SYMBOLS[1][targetIndices[1]].label,
-        REEL_SYMBOLS[2][targetIndices[2]].label,
+        reelSymbols[0][targetIndices[0]].label,
+        reelSymbols[1][targetIndices[1]].label,
+        reelSymbols[2][targetIndices[2]].label,
       ];
       const rivalLabels: [string, string, string] = [
-        REEL_SYMBOLS[0][rivalIndices[0]].label,
-        REEL_SYMBOLS[1][rivalIndices[1]].label,
-        REEL_SYMBOLS[2][rivalIndices[2]].label,
+        reelSymbols[0][rivalIndices[0]].label,
+        reelSymbols[1][rivalIndices[1]].label,
+        reelSymbols[2][rivalIndices[2]].label,
       ];
       const rivalTier = classifyCombination(rivalIndices).tier;
 
@@ -608,229 +575,420 @@ export function SlotMachine() {
     timersRef.current.push(stopTimer);
   };
 
+  const lastWinAmount = blueprint
+    ? blueprint.basePayout + blueprint.duelBonus
+    : 0;
+  const isWinningState = !isSpinning && lastWinAmount > 0;
+
   return (
-    <div className="space-y-5 font-mono">
-      {/* En-tête Borne Arcade */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="${styles.eyebrow}">
-            ♠ BORNE ARCADE 8-BIT • CHANCE 50.0 % (32/64)
-          </p>
-          <h2 className="text-lg font-black uppercase tracking-tight text-amber-100 sm:text-xl">
-            Machine à Sous des Inventions Pixel
-          </h2>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold">
-          <div className="border-2 border-rose-400 bg-rose-950/80 px-3 py-1.5 text-rose-200 shadow-[3px_3px_0_#000]">
-            DUEL IA : <span className="text-white">{duelScore.player}</span> -{" "}
-            <span className="text-white">{duelScore.rival}</span>
-          </div>
-
-          <div className="border-2 border-amber-300 bg-amber-950/80 px-3 py-1.5 text-amber-200 shadow-[3px_3px_0_#000]">
-            BREVETS :{" "}
-            <span className="text-white">{discoveredCodes.length}</span>/64
-          </div>
-        </div>
-      </div>
-
-      {/* Châssis Pixel des 3 Rouleaux */}
-      <div className="pixel-box bg-[#141008] p-4">
-        {/* Barre supérieure façon enseigne lumineuse d'arcade */}
-        <div className="mb-3 flex items-center justify-between border-2 border-amber-300/60 bg-black px-3 py-1 text-[11px] font-black uppercase tracking-widest text-amber-300">
-          <span>[ 777 PIXEL LAB ]</span>
-          <span>50% WIN RATE</span>
-          <span>[ PASCAL OS ]</span>
-        </div>
-
-        <div className="grid gap-3 sm:grid-cols-3">
-          {([0, 1, 2] as const).map((reelIdx) => {
-            const symbol = REEL_SYMBOLS[reelIdx][indices[reelIdx]];
-            const isHeld = heldReel === reelIdx;
-            const roleTitles = ["1. SOURCE", "2. MODULE", "3. SORTIE"];
-
-            return (
-              <div
-                key={reelIdx}
-                className={`reel-drum relative flex flex-col justify-between border-3 p-3.5 ${
-                  isHeld
-                    ? "border-amber-300 shadow-[4px_4px_0_#f3c64f]"
-                    : "border-slate-600 shadow-[4px_4px_0_#000]"
-                }`}
-              >
-                {/* Ligne de paiement centrale pixelisée */}
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 border-y-2 border-dashed border-amber-300/25 py-10"
-                />
-
-                <div className="flex items-center justify-between text-[10px] font-black uppercase text-amber-200">
-                  <span>{roleTitles[reelIdx]}</span>
-                  <span className="border border-amber-300/40 bg-black px-1.5 py-0.5 text-[9px]">
-                    {symbol.familyName}
-                  </span>
-                </div>
-
-                <div
-                  className={`my-5 flex flex-col items-center text-center ${
-                    isSpinning && !isHeld ? "opacity-70" : ""
-                  }`}
-                >
-                  <div
-                    className={`mb-2.5 flex h-16 w-16 items-center justify-center border-2 shadow-[3px_3px_0_#000] ${symbol.accentClass}`}
-                  >
-                    <PixelSprite sprite={symbol.sprite} />
-                  </div>
-                  <p className="text-xs font-black uppercase text-white">
-                    {symbol.label}
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  disabled={isSpinning || !canHold}
-                  onClick={() => toggleHold(reelIdx)}
-                  className={`w-full border-2 py-1.5 text-[11px] font-black uppercase tracking-wider shadow-[2px_2px_0_#000] ${
-                    isHeld
-                      ? "border-black bg-amber-300 text-[#1a1202]"
-                      : canHold && !isSpinning
-                      ? "border-amber-300 bg-amber-300/15 text-amber-100 hover:bg-amber-300/30"
-                      : "cursor-not-allowed border-slate-700 bg-slate-900 text-slate-600"
-                  }`}
-                >
-                  {isHeld ? "[ LOCKED ]" : "[ HOLD ]"}
-                </button>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Pupitre de mise Pixel */}
-      <div className="pixel-box-dark flex flex-col justify-between gap-4 bg-[#072619] p-4 sm:flex-row sm:items-center">
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="text-xs font-black uppercase text-amber-200">
-            INSÉRER JETON :
-          </span>
-          {([10, 25, 50] as const).map((amount) => (
-  <button
-    key={amount}
-    type="button"
-    disabled={isSpinning}
-    onClick={() => {
-      setBet(amount);
-      casinoSound.play("chip", isMuted);
-    }}
-    className={`${styles.pixelChipBtn} ${
-      bet === amount
-        ? "-translate-y-1.5 scale-110"
-        : "opacity-85 hover:opacity-100"
-    }`}
-  >
-    <PixelChip amount={amount} size="md" selected={bet === amount} />
-  </button>
-))}
-        </div>
-
-        <button
-          type="button"
-          disabled={isSpinning || chips < bet}
-          onClick={handleSpin}
-          className={`button-primary gap-2 uppercase ${
-            isSpinning || chips < bet ? "cursor-not-allowed opacity-50" : ""
-          }`}
-        >
-          <span>
-            {isSpinning
-              ? ">>> TIRAGE EN COURS..."
-              : chips < bet
-              ? "JETONS INSUFFISANTS"
-              : `► TIRER LE LEVIER (${bet})`}
-          </span>
-        </button>
-      </div>
-
-      {/* Boîte de dialogue RPG du Duel */}
-      {blueprint && (
+    <div
+      className={`${styles.slotCabinet} relative overflow-hidden rounded-2xl font-mono text-white`}
+    >
+      {/* Particules dorées lors d'un gain */}
+      {isWinningState && (
         <div
-          className={`border-3 p-4 space-y-3 shadow-[5px_5px_0_#000] ${
-            blueprint.tier === "jackpot"
-              ? "border-amber-300 bg-amber-950/60"
-              : blueprint.basePayout + blueprint.duelBonus > 0
-              ? "border-emerald-400 bg-emerald-950/50"
-              : "border-slate-500 bg-[#090d16]"
-          }`}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-amber-300/25 pb-2">
+          {WIN_PARTICLES.map((p, idx) => (
             <span
-              className={`text-xs font-black uppercase ${
-                blueprint.tier === "jackpot"
-                  ? "text-amber-300"
-                  : blueprint.basePayout + blueprint.duelBonus > 0
-                  ? "text-emerald-300"
-                  : "text-slate-400"
-              }`}
+              key={idx}
+              style={
+                {
+                  "--tx": p.tx,
+                  "--ty": p.ty,
+                  animationDelay: p.delay,
+                } as React.CSSProperties
+              }
+              className={`${styles.goldSparkle} inline-block`}
             >
-              {blueprint.tierLabel}
+              <PixelChip amount={idx % 2 === 0 ? 50 : 100} size="sm" won />
             </span>
-
-            <div className="flex items-center gap-2">
-              <span className="border border-amber-300/40 bg-black px-2 py-0.5 text-[10px] font-bold text-amber-200">
-                {isGeneratingAi ? "IA..." : blueprint.aiSource}
-              </span>
-              {blueprint.basePayout + blueprint.duelBonus > 0 && (
-                <span className="border-2 border-black bg-amber-300 px-2.5 py-0.5 text-xs font-black text-[#1a1202]">
-                  +{blueprint.basePayout + blueprint.duelBonus} JETONS
-                </span>
-              )}
-            </div>
-          </div>
-
-          <h3 className="text-sm font-black uppercase text-white">
-            {blueprint.title}
-          </h3>
-          <p className="text-xs leading-relaxed text-slate-200">
-            {blueprint.pitch}
-          </p>
-
-          <div className="grid gap-2.5 pt-1 text-xs sm:grid-cols-2">
-            <div className="flex items-start gap-2.5 border-2 border-amber-300/40 bg-black/70 p-2.5 text-slate-200">
-              <PixelAvatar variant="pascal" />
-              <div>
-                <p>{blueprint.croupierVerdict}</p>
-                <p className="mt-1 text-[10px] font-bold text-amber-300">
-                  DIAGNOSTIC : {blueprint.viability}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-2.5 border-2 border-rose-400/40 bg-black/70 p-2.5 text-slate-200">
-              <PixelAvatar variant="mere" />
-              <div>
-                <p>{blueprint.rivalTaunt}</p>
-                <p className="mt-1 text-[10px] font-bold text-rose-300">
-                  IA : {blueprint.rivalSummary}
-                </p>
-              </div>
-            </div>
-          </div>
+          ))}
         </div>
       )}
 
-      {/* Table des gains 50 % */}
-      <div className="grid gap-2 text-[11px] text-slate-200 sm:grid-cols-3">
-        <div className="border-2 border-amber-300/40 bg-black/60 px-3 py-2">
-          <strong className="text-amber-300">3 FAMILLES :</strong> JACKPOT{" "}
-          <span className="font-black text-white">×5</span> (6.25%)
+      {/* =========================================================
+          1. COURONNE LUMINEUSE SUPÉRIEURE (MARQUEE CASINO)
+         ========================================================= */}
+      <div className={`${styles.slotCrown} px-4 py-3.5 sm:px-6`}>
+        <div
+          aria-hidden="true"
+          className="mb-3 flex items-center justify-between gap-1"
+        >
+          {Array.from({ length: 18 }).map((_, idx) => {
+            const colorClass =
+              idx % 3 === 0
+                ? "bg-amber-300 text-amber-300"
+                : idx % 3 === 1
+                ? "bg-rose-500 text-rose-500"
+                : "bg-violet-400 text-violet-400";
+            return (
+              <span
+                key={idx}
+                style={{ animationDelay: `${(idx % 3) * 0.25}s` }}
+                className={`${styles.ledBulb} h-2 w-2 rounded-xs border border-black ${colorClass}`}
+              />
+            );
+          })}
         </div>
-        <div className="border-2 border-emerald-400/40 bg-black/60 px-3 py-2">
-          <strong className="text-emerald-300">2 ADJACENTES :</strong> SYNERGIE{" "}
-          <span className="font-black text-white">×1.5</span> (37.5%)
+
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-violet-300">
+              ♦ GRAND SALON DU MUSÉE • 50.0% WIN RATE ♦
+            </p>
+            <h2 className="mt-0.5 text-lg font-black uppercase tracking-wider text-amber-300 drop-shadow-[2px_2px_0_#000] sm:text-2xl">
+              777 MUSÉE DELUXE
+            </h2>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 text-[11px] font-black">
+            <div className="rounded border-2 border-rose-400/80 bg-rose-950/80 px-2.5 py-1 text-rose-100 shadow-[2px_2px_0_#000]">
+              DUEL IA :{" "}
+              <span className="text-emerald-300">{duelScore.player}</span> -{" "}
+              <span className="text-rose-300">{duelScore.rival}</span>
+            </div>
+            <div className="rounded border-2 border-amber-300/80 bg-black/80 px-2.5 py-1 text-amber-200 shadow-[2px_2px_0_#000]">
+              BREVETS :{" "}
+              <span className="text-white">{discoveredCodes.length}</span>/64
+            </div>
+          </div>
         </div>
-        <div className="border-2 border-cyan-400/40 bg-black/60 px-3 py-2">
-          <strong className="text-cyan-300">CYCLE ORDONNÉ :</strong> PRIME{" "}
-          <span className="font-black text-white">×1.2</span> (6.25%)
+
+        {/* Bandeau Table des Gains Intégrée */}
+        <div className="mt-3 grid grid-cols-3 gap-1.5 rounded-lg border border-amber-400/40 bg-black/75 p-1.5 text-center text-[10px] sm:text-[11px]">
+          <div className="rounded border border-amber-300/30 bg-amber-500/10 px-1.5 py-1">
+            <span className="block font-black text-amber-300">
+              3 IDENTIQUES
+            </span>
+            <span className="font-bold text-white">JACKPOT ×5</span>
+          </div>
+          <div className="rounded border border-violet-400/30 bg-violet-500/10 px-1.5 py-1">
+            <span className="block font-black text-violet-300">
+              2 ADJACENTS
+            </span>
+            <span className="font-bold text-white">SYNERGIE ×1.5</span>
+          </div>
+          <div className="rounded border border-cyan-400/30 bg-cyan-500/10 px-1.5 py-1">
+            <span className="block font-black text-cyan-300">
+              PARCOURS MUSÉE
+            </span>
+            <span className="font-bold text-white">PRIME ×1.2</span>
+          </div>
         </div>
+      </div>
+
+      {/* =========================================================
+          2. VITRINE MÉCANIQUE DES 3 ROULEAUX (RUBRIQUES DU MUSÉE)
+         ========================================================= */}
+      <div className="space-y-5 p-4 sm:p-6">
+        <div className="relative rounded-xl border-4 border-amber-400 bg-[#05070e] p-3 shadow-[inset_0_0_24px_rgba(0,0,0,0.95),0_0_25px_rgba(59,130,246,0.2)] sm:p-4">
+          {/* Pointeurs Rubis de la Ligne de Gain Centrale (Payline) */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-1 top-1/2 z-20 flex -translate-y-1/2 items-center justify-between"
+          >
+            <span className="flex items-center gap-1 rounded-r border-2 border-amber-300 bg-rose-600 px-1.5 py-0.5 text-[9px] font-black text-white shadow-[2px_2px_0_#000]">
+              PAYLINE ▶
+            </span>
+            <span className="flex items-center gap-1 rounded-l border-2 border-amber-300 bg-rose-600 px-1.5 py-0.5 text-[9px] font-black text-white shadow-[2px_2px_0_#000]">
+              ◀ PAYLINE
+            </span>
+          </div>
+
+          {/* Ligne laser horizontale au centre */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-3 top-1/2 z-10 h-[2px] -translate-y-1/2 bg-gradient-to-r from-rose-500 via-amber-300 to-rose-500 opacity-75 shadow-[0_0_10px_#f43f5e]"
+          />
+
+          <div className="grid gap-3 sm:grid-cols-3">
+            {([0, 1, 2] as const).map((reelIdx) => {
+              const reelList = reelSymbols[reelIdx];
+              const currentIndex = indices[reelIdx];
+              const prevSymbol =
+                reelList[(currentIndex - 1 + reelList.length) % reelList.length];
+              const activeSymbol = reelList[currentIndex];
+              const nextSymbol = reelList[(currentIndex + 1) % reelList.length];
+
+              const roleTitles = ["SALLE I", "SALLE II", "SALLE III"];
+
+              return (
+                <div key={reelIdx} className="flex flex-col gap-2">
+                  {/* En-tête métallique du rouleau */}
+                  <div className="flex items-center justify-between gap-1 rounded border border-amber-400/50 bg-black/80 px-2.5 py-1 text-[10px] font-black uppercase">
+                    <span className="shrink-0 text-amber-300">
+                      {roleTitles[reelIdx]}
+                    </span>
+                    <span className="truncate text-violet-300">
+                      {activeSymbol.familyName}
+                    </span>
+                  </div>
+
+                  {/* Fenêtre cylindrique verticale (3 positions visibles) */}
+                  <div
+                    className={`${styles.reelViewport} relative flex flex-col items-center justify-between overflow-hidden rounded-lg px-2 py-2.5`}
+                  >
+                    {/* Symbole supérieur (aperçu cylindre) */}
+                    <div className="flex items-center gap-2 opacity-30 scale-75 select-none">
+                      <span className={prevSymbol.accentClass.split(" ")[0]}>
+                        <PixelSprite
+                          sprite={prevSymbol.sprite}
+                          sizeClass="h-6 w-6"
+                        />
+                      </span>
+                      <span className="text-[10px] font-bold uppercase text-slate-300">
+                        {prevSymbol.shortLabel}
+                      </span>
+                    </div>
+
+                    {/* Symbole CENTRAL sur la ligne de gain */}
+                    <div
+                      className={`relative z-10 my-2 flex w-full flex-col items-center rounded-lg border-2 px-2 py-3 text-center transition-all ${
+                        isWinningState
+                          ? `border-amber-300 bg-amber-400/20 ${styles.winSymbolFlash}`
+                          : "border-amber-300/45 bg-slate-950/85"
+                      } ${isSpinning ? styles.reelSpinBlur : ""}`}
+                    >
+                      <span className="mb-1 rounded border border-amber-300/50 bg-black px-1.5 py-0.5 text-[9px] font-black tracking-widest text-amber-300">
+                        {activeSymbol.casinoBadge}
+                      </span>
+
+                      <div
+                        className={`mb-2 flex h-16 w-16 items-center justify-center rounded-md border-2 shadow-[3px_3px_0_#000] ${activeSymbol.accentClass}`}
+                      >
+                        <PixelSprite sprite={activeSymbol.sprite} />
+                      </div>
+
+                      <p className="text-xs font-black uppercase leading-tight text-white">
+                        {activeSymbol.label}
+                      </p>
+                    </div>
+
+                    {/* Symbole inférieur (aperçu cylindre) */}
+                    <div className="flex items-center gap-2 opacity-30 scale-75 select-none">
+                      <span className={nextSymbol.accentClass.split(" ")[0]}>
+                        <PixelSprite
+                          sprite={nextSymbol.sprite}
+                          sizeClass="h-6 w-6"
+                        />
+                      </span>
+                      <span className="text-[10px] font-bold uppercase text-slate-300">
+                        {nextSymbol.shortLabel}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* =========================================================
+            3. AFFICHEURS NUMÉRIQUES LED (CRÉDIT / MISE / GAIN)
+           ========================================================= */}
+        <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
+          <div className={`${styles.ledDisplay} rounded-lg p-2.5 text-center`}>
+            <span className="block text-[10px] font-black uppercase tracking-widest text-amber-300/90">
+              CRÉDIT
+            </span>
+            <span className="mt-0.5 block text-xl font-black tracking-wider text-emerald-400 drop-shadow-[0_0_8px_rgba(52,211,153,0.7)] sm:text-2xl">
+              {isHydrated ? String(chips).padStart(4, "0") : "----"}
+            </span>
+          </div>
+
+          <div className={`${styles.ledDisplay} rounded-lg p-2.5 text-center`}>
+            <span className="block text-[10px] font-black uppercase tracking-widest text-amber-300/90">
+              MISE ACTUELLE
+            </span>
+            <span className="mt-0.5 block text-xl font-black tracking-wider text-white drop-shadow-[0_0_8px_rgba(255,255,255,0.5)] sm:text-2xl">
+              {String(bet).padStart(3, "0")}
+            </span>
+          </div>
+
+          <div
+            className={`${styles.ledDisplay} rounded-lg p-2.5 text-center ${
+              isWinningState
+                ? "border-amber-300 shadow-[0_0_18px_rgba(250,204,21,0.5)]"
+                : ""
+            }`}
+          >
+            <span className="block text-[10px] font-black uppercase tracking-widest text-amber-300/90">
+              DERNIER GAIN
+            </span>
+            <span
+              className={`mt-0.5 block text-xl font-black tracking-wider sm:text-2xl ${
+                isWinningState
+                  ? "animate-pulse text-amber-300 drop-shadow-[0_0_10px_rgba(253,224,71,0.9)]"
+                  : "text-slate-500"
+              }`}
+            >
+              {isWinningState
+                ? `+${String(lastWinAmount).padStart(3, "0")}`
+                : "000"}
+            </span>
+          </div>
+        </div>
+
+        {/* =========================================================
+            4. PUPITRE DE COMMANDE CASINO (MISE -/+ & GROS BOUTON SPIN)
+           ========================================================= */}
+        <div className="flex flex-col items-center justify-between gap-4 rounded-xl border-2 border-amber-400/60 bg-gradient-to-b from-[#141026] to-[#080912] p-4 shadow-inner lg:flex-row">
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <button
+              type="button"
+              disabled={isSpinning || bet === BET_STEPS[0]}
+              onClick={() => stepBet(-1)}
+              aria-label="Diminuer la mise"
+              className="flex h-10 w-10 items-center justify-center rounded-lg border-2 border-amber-300 bg-slate-900 text-lg font-black text-amber-300 shadow-[2px_2px_0_#000] transition hover:bg-amber-400/20 disabled:opacity-35"
+            >
+              −
+            </button>
+
+            <div className="flex items-center gap-2">
+              {BET_STEPS.map((amount) => (
+                <button
+                  key={amount}
+                  type="button"
+                  disabled={isSpinning}
+                  onClick={() => {
+                    setBet(amount);
+                    casinoSound.play("chip", isMuted);
+                  }}
+                  className={`${styles.pixelChipBtn} ${
+                    bet === amount
+                      ? "-translate-y-1.5 scale-110"
+                      : "opacity-75 hover:opacity-100"
+                  }`}
+                >
+                  <PixelChip
+                    amount={amount}
+                    size="md"
+                    selected={bet === amount}
+                  />
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              disabled={isSpinning || bet === BET_STEPS[BET_STEPS.length - 1]}
+              onClick={() => stepBet(1)}
+              aria-label="Augmenter la mise"
+              className="flex h-10 w-10 items-center justify-center rounded-lg border-2 border-amber-300 bg-slate-900 text-lg font-black text-amber-300 shadow-[2px_2px_0_#000] transition hover:bg-amber-400/20 disabled:opacity-35"
+            >
+              +
+            </button>
+          </div>
+
+          <button
+            type="button"
+            disabled={isSpinning || chips < bet}
+            onClick={handleSpin}
+            className={`${styles.spinArcadeButton} w-full rounded-2xl px-8 py-4 text-center uppercase tracking-widest text-white disabled:cursor-not-allowed disabled:opacity-45 lg:w-auto lg:min-w-[250px]`}
+          >
+            <span className="block text-base font-black drop-shadow-[2px_2px_0_#000] sm:text-lg">
+              {isSpinning
+                ? "ROTATION..."
+                : chips < bet
+                ? "CRÉDIT INSUFFISANT"
+                : "★ SPIN ★"}
+            </span>
+            <span className="mt-0.5 block text-[10px] font-bold text-amber-200">
+              {isSpinning ? "BONNE CHANCE !" : `LANCER (${bet} JETONS)`}
+            </span>
+          </button>
+        </div>
+
+        {/* =========================================================
+            5. CONSOLE DE RÉSULTAT DU DUEL & ACCÈS DIRECT AUX SALLES
+           ========================================================= */}
+        {blueprint && (
+          <div
+            className={`rounded-xl border-2 p-4 space-y-3 shadow-[0_10px_25px_rgba(0,0,0,0.8)] transition-all ${
+              blueprint.tier === "jackpot"
+                ? "border-amber-300 bg-gradient-to-r from-amber-950/85 via-violet-950/75 to-amber-950/85"
+                : lastWinAmount > 0
+                ? "border-emerald-400 bg-emerald-950/60"
+                : "border-slate-600 bg-slate-950/90"
+            }`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-300/25 pb-2">
+              <span
+                className={`text-xs font-black uppercase ${
+                  blueprint.tier === "jackpot"
+                    ? "text-amber-300"
+                    : lastWinAmount > 0
+                    ? "text-emerald-300"
+                    : "text-slate-400"
+                }`}
+              >
+                {blueprint.tierLabel}
+              </span>
+
+              <div className="flex items-center gap-2">
+                <span className="rounded border border-violet-400/50 bg-black/80 px-2 py-0.5 text-[10px] font-bold text-violet-200">
+                  {isGeneratingAi ? "ANALYSE IA..." : blueprint.aiSource}
+                </span>
+                {lastWinAmount > 0 && (
+                  <span className="rounded border-2 border-black bg-amber-300 px-2.5 py-0.5 text-xs font-black text-black shadow-[2px_2px_0_#000]">
+                    +{lastWinAmount} JETONS
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div>
+              <h3 className="text-sm font-black uppercase text-amber-200">
+                {blueprint.title}
+              </h3>
+              <p className="mt-1 text-xs leading-relaxed text-slate-200">
+                {blueprint.pitch}
+              </p>
+            </div>
+
+            {/* Liens directs vers les rubriques du musée tirées */}
+            {blueprint.matchedRubrics.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2 border-t border-amber-300/20 pt-2.5 text-xs">
+                <span className="text-[10px] font-black uppercase text-amber-300">
+                  EXPLORER LES SALLES TIRÉES :
+                </span>
+                {blueprint.matchedRubrics.map((rubric) => (
+                  <Link
+                    key={rubric.href + rubric.slug}
+                    href={rubric.href}
+                    className="rounded border border-amber-300/80 bg-amber-300/15 px-2.5 py-1 text-[11px] font-black text-amber-100 transition hover:bg-amber-300/30"
+                  >
+                    {rubric.title} &gt;
+                  </Link>
+                ))}
+              </div>
+            )}
+
+            <div className="grid gap-2.5 pt-1 text-xs sm:grid-cols-2">
+              <div className="flex items-start gap-2.5 rounded-lg border border-amber-300/40 bg-black/75 p-2.5 text-slate-200">
+                <PixelAvatar variant="pascal" />
+                <div>
+                  <p>{blueprint.croupierVerdict}</p>
+                  <p className="mt-1 text-[10px] font-bold text-emerald-300">
+                    DIAGNOSTIC : {blueprint.viability}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-2.5 rounded-lg border border-rose-400/40 bg-black/75 p-2.5 text-slate-200">
+                <PixelAvatar variant="mere" />
+                <div>
+                  <p>{blueprint.rivalTaunt}</p>
+                  <p className="mt-1 text-[10px] font-bold text-rose-300">
+                    IA : {blueprint.rivalSummary}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

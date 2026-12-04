@@ -420,3 +420,143 @@
     display: none;
   }
 }
+
+/* =========================================================
+   BORNE DE MACHINE À SOUS CASINO 16-BIT PREMIUM
+   ========================================================= */
+
+.slotCabinet {
+  background: radial-gradient(circle at 50% 0%, #1b1035 0%, #070910 58%, #030408 100%);
+  border: 4px solid #eab308;
+  box-shadow:
+    0 0 0 3px #000,
+    0 0 0 6px #78350f,
+    0 24px 60px rgba(0, 0, 0, 0.9),
+    0 0 40px rgba(139, 92, 246, 0.22);
+}
+
+.slotCrown {
+  background: linear-gradient(180deg, #2e1065 0%, #140826 55%, #090512 100%);
+  border-bottom: 3px solid #facc15;
+  box-shadow: inset 0 2px 14px rgba(192, 132, 252, 0.35);
+}
+
+.ledBulb {
+  transition: transform 0.2s ease;
+  animation: slotLedChase 1.1s infinite alternate;
+}
+
+@keyframes slotLedChase {
+  0% {
+    opacity: 0.35;
+    transform: scale(0.9);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1.12);
+    box-shadow: 0 0 10px currentColor;
+  }
+}
+
+.ledDisplay {
+  background: linear-gradient(180deg, #020504 0%, #07130d 100%);
+  border: 2px solid #92400e;
+  box-shadow:
+    inset 0 3px 10px rgba(0, 0, 0, 0.95),
+    0 0 0 2px #000;
+}
+
+.reelViewport {
+  background: linear-gradient(
+    180deg,
+    #020307 0%,
+    #0d1324 24%,
+    #151e38 50%,
+    #0d1324 76%,
+    #020307 100%
+  );
+  border: 3px solid #f59e0b;
+  box-shadow:
+    inset 0 18px 22px -8px rgba(0, 0, 0, 0.95),
+    inset 0 -18px 22px -8px rgba(0, 0, 0, 0.95),
+    0 0 0 2px #000;
+}
+
+.reelSpinBlur {
+  animation: mechanicalShake 0.11s infinite linear;
+}
+
+@keyframes mechanicalShake {
+  0% {
+    transform: translateY(-2px);
+  }
+  50% {
+    transform: translateY(2px);
+  }
+  100% {
+    transform: translateY(-2px);
+  }
+}
+
+.winSymbolFlash {
+  animation: symbolWinPulse 0.65s infinite alternate;
+}
+
+@keyframes symbolWinPulse {
+  0% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+  100% {
+    transform: scale(1.07);
+    filter: brightness(1.35) drop-shadow(0 0 10px rgba(250, 204, 21, 0.85));
+  }
+}
+
+.spinArcadeButton {
+  background: radial-gradient(circle at 35% 28%, #fb7185 0%, #e11d48 45%, #881337 100%);
+  border: 4px solid #fde047;
+  box-shadow:
+    0 7px 0 #4c0519,
+    0 11px 0 #000,
+    0 0 26px rgba(244, 63, 94, 0.65),
+    inset 0 3px 6px rgba(255, 255, 255, 0.45);
+  transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
+}
+
+.spinArcadeButton:hover:not(:disabled) {
+  filter: brightness(1.1);
+  box-shadow:
+    0 7px 0 #4c0519,
+    0 11px 0 #000,
+    0 0 36px rgba(168, 85, 247, 0.85),
+    inset 0 3px 8px rgba(255, 255, 255, 0.55);
+}
+
+.spinArcadeButton:active:not(:disabled) {
+  transform: translateY(5px);
+  box-shadow:
+    0 2px 0 #4c0519,
+    0 5px 0 #000,
+    0 0 18px rgba(244, 63, 94, 0.8);
+}
+
+.goldSparkle {
+  position: absolute;
+  pointer-events: none;
+  animation: coinBurst 1.35s ease-out forwards;
+}
+
+@keyframes coinBurst {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(0.6);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--tx), var(--ty)) scale(1.15);
+  }
+}

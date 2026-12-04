@@ -7,17 +7,12 @@ import styles from "../styles.module.css";
 import { useCasino } from "./casino-context";
 import { casinoSound } from "./sound";
 import { PixelChip } from "./pixel-chips";
-
-type PocketColor = "green" | "red" | "black";
-type RarityTier = "common" | "rare" | "legendary";
-
-type RoulettePocket = {
-  id: string;
-  color: PocketColor;
-  rarity: RarityTier;
-  invention: string;
-  href: string;
-};
+import {
+  ALL_POCKETS,
+  POCKET_BY_ID,
+  type RarityTier,
+  type RoulettePocket,
+} from "./museum-catalog";
 
 type BetDescriptor = {
   key: string;
@@ -29,116 +24,6 @@ type BetDescriptor = {
 
 const CHIP_DENOMINATIONS = [5, 10, 25, 50, 100] as const;
 type ChipDenomination = (typeof CHIP_DENOMINATIONS)[number];
-
-const RED_NUMBERS = new Set([
-  1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36,
-]);
-
-const RARE_NUMBERS = new Set([
-  7, 14, 19, 25, 32, 36, 8, 13, 20, 26, 31, 35,
-]);
-
-const INVENTION_CATALOG: Record<string, { invention: string; href: string }> = {
-  "0": { invention: "Paradoxe de Blaise Pascal (1654)", href: "/museum" },
-  "00": { invention: "Mouvement Perpétuel d'Orffyreus", href: "/museum" },
-  "7": {
-    invention: "Voiture volante autonome ★",
-    href: "/inventions/flying-car",
-  },
-  "8": { invention: "Réseau neuronal profond ★", href: "/inventions" },
-  "13": {
-    invention: "Machine à explorer le temps ★",
-    href: "/inventions/time-machine",
-  },
-  "14": {
-    invention: "Aéro-cité stratosphérique ★",
-    href: "/inventions/flying-car",
-  },
-  "19": { invention: "Synthétiseur quantique ★", href: "/inventions" },
-  "20": { invention: "Processeur supraconducteur ★", href: "/inventions" },
-  "25": { invention: "Réacteur à fusion compact ★", href: "/museum" },
-  "26": { invention: "Ascenseur orbital carbone ★", href: "/inventions" },
-  "31": {
-    invention: "Archive holographique temporelle ★",
-    href: "/inventions/time-machine",
-  },
-  "32": { invention: "Voile solaire interstellaire ★", href: "/inventions" },
-  "35": { invention: "Exosquelette neurorégénératif ★", href: "/inventions" },
-  "36": {
-    invention: "Chrono-stabilisateur de phase ★",
-    href: "/inventions/time-machine",
-  },
-};
-
-const COMMON_LABELS = [
-  "La Pascaline (1642)",
-  "Montgolfière expérimentale",
-  "Presse à caractères mobiles",
-  "Horloge astronomique",
-  "Turbine à vapeur",
-  "Télégraphe optique Chappe",
-  "Astrolabe nautique",
-  "Lentille de Fresnel",
-  "Automate horloger",
-  "Baromètre de Torricelli",
-  "Pile voltaïque",
-  "Métier Jacquard",
-  "Chambre noire optique",
-  "Pendule de Foucault",
-  "Aéroplane à hélice",
-  "Bobine d'induction",
-  "Panneau solaire thermique",
-  "Éolienne à axe vertical",
-  "Microscope interférentiel",
-  "Calculateur analogique",
-  "Ballon dirigeable",
-  "Radar haute fréquence",
-  "Fibre optique",
-  "Cellule photovoltaïque",
-];
-
-const ALL_POCKETS: RoulettePocket[] = (() => {
-  const pockets: RoulettePocket[] = [
-    {
-      id: "0",
-      color: "green",
-      rarity: "legendary",
-      invention: INVENTION_CATALOG["0"].invention,
-      href: INVENTION_CATALOG["0"].href,
-    },
-    {
-      id: "00",
-      color: "green",
-      rarity: "legendary",
-      invention: INVENTION_CATALOG["00"].invention,
-      href: INVENTION_CATALOG["00"].href,
-    },
-  ];
-
-  let commonIdx = 0;
-  for (let n = 1; n <= 36; n += 1) {
-    const id = String(n);
-    const color: PocketColor = RED_NUMBERS.has(n) ? "red" : "black";
-    const rarity: RarityTier = RARE_NUMBERS.has(n) ? "rare" : "common";
-    const custom = INVENTION_CATALOG[id];
-
-    pockets.push({
-      id,
-      color,
-      rarity,
-      invention:
-        custom?.invention ??
-        COMMON_LABELS[commonIdx++ % COMMON_LABELS.length],
-      href: custom?.href ?? (n % 2 === 0 ? "/museum" : "/inventions"),
-    });
-  }
-
-  return pockets;
-})();
-
-const POCKET_BY_ID = new Map<string, RoulettePocket>(
-  ALL_POCKETS.map((p) => [p.id, p])
-);
 
 const WHEEL_ORDER_38 = [
   "0", "28", "9", "26", "30", "11", "7", "20", "32", "17",
@@ -318,7 +203,7 @@ function describeBetKey(betKey: string): BetDescriptor | null {
     if (!pocket) return null;
     return {
       key: betKey,
-      label: `PLEIN N°${id} — ${pocket.invention}`,
+      label: `PLEIN N°${id} — ${pocket.invention} (${pocket.category})`,
       shortLabel: `N°${id}`,
       multiplier: 36,
       coveredIds: [id],
@@ -494,7 +379,7 @@ export function RouletteGame() {
     "Automate de Méré : « J'ai misé sur NOIR ♠ et le 00 Légendaire. À vous ! »"
   );
   const [croupierMessage, setCroupierMessage] = useState<string>(
-    "Maître Pascal : Choisissez votre jeton, placez vos mises sur le tapis horizontal, puis lancez la bille !"
+    "Maître Pascal : Choisissez votre jeton, placez vos mises sur les rubriques du musée, puis lancez la bille !"
   );
   const [isRivalThinking, setIsRivalThinking] = useState<boolean>(false);
 
@@ -715,7 +600,6 @@ export function RouletteGame() {
       "Maître Pascal : Les jeux sont faits... Rien ne va plus !"
     );
 
-    // Centre doucement la vue sur le cylindre si l'utilisateur était en bas sur le tapis
     stageRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
 
     const wheelIdx = Math.floor(Math.random() * WHEEL_ORDER_38.length);
@@ -807,7 +691,7 @@ export function RouletteGame() {
           casinoSound.play("win", isMuted);
           awardChips(
             playerWon,
-            `Gain Roulette • N°${winningPocket.id} (${rarityText})`
+            `Gain Roulette • N°${winningPocket.id} (${winningPocket.invention})`
           );
         }
 
@@ -936,7 +820,7 @@ export function RouletteGame() {
         <div>
           <p className={styles.eyebrow}>♦ SALON ROYAL • ROULETTE 38 CASES</p>
           <h2 className="text-lg font-black uppercase tracking-wide text-amber-100 sm:text-2xl">
-            Roulette Royale des Raretés
+            Roulette Royale du Musée
           </h2>
         </div>
 
@@ -947,7 +831,7 @@ export function RouletteGame() {
           {recentHistory.map((item, idx) => (
             <span
               key={`${item.id}-${idx}`}
-              title={`${item.id} (${item.rarity}) — ${item.invention}`}
+              title={`${item.id} (${item.category}) — ${item.invention}`}
               className={`flex h-7 min-w-[1.75rem] items-center justify-center rounded-md px-1 text-xs font-black text-white transition ${
                 item.color === "green"
                   ? "bg-emerald-600 border border-emerald-300"
@@ -1274,9 +1158,12 @@ export function RouletteGame() {
                   >
                     {RARITY_BADGE[outcome.winner.rarity].label}
                   </span>
+                  <span className="rounded-md border border-violet-400/50 bg-violet-950/80 px-1.5 py-0.5 text-[10px] font-black uppercase text-violet-200">
+                    {outcome.winner.category}
+                  </span>
                 </div>
                 <p className="mt-0.5 text-xs text-slate-300">
-                  INVENTION : <strong>{outcome.winner.invention}</strong>
+                  RUBRIQUE DU MUSÉE : <strong>{outcome.winner.invention}</strong>
                 </p>
               </div>
             </div>
@@ -1546,14 +1433,10 @@ export function RouletteGame() {
                           isWinningZone(`col-${rowDef.colNum}`) ||
                           isWinningZone(`dozen-${dozNum}`));
 
-                      // Paris Expert en orientation horizontale :
-                      // À cheval droite (colonne suivante) : numVal et numVal + 3
                       const rightSplitKey =
                         cIdx < 11 ? `split-${numVal}-${numVal + 3}` : null;
-                      // À cheval bas (rangée suivante) : numVal - 1 et numVal
                       const bottomSplitKey =
                         rIdx < 2 ? `split-${numVal - 1}-${numVal}` : null;
-                      // Carré bas-droite : (numVal-1, numVal, numVal+2, numVal+3)
                       const cornerKey =
                         rIdx < 2 && cIdx < 11
                           ? `corner-${numVal - 1}-${numVal}-${numVal + 2}-${numVal + 3}`

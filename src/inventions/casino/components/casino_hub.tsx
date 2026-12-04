@@ -71,7 +71,7 @@ export function CasinoHub() {
         </div>
 
         <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
-          <div className="space-y-3 max-w-2xl">
+          <div className="max-w-2xl space-y-3">
             <span className={styles.eyebrow}>
               ♦ SALLE D&apos;ARCADE PASCAL • 1654-2026 ♠
             </span>
@@ -126,7 +126,7 @@ export function CasinoHub() {
               <button
                 type="button"
                 onClick={claimResearchGrant}
-                className={`${styles.btnPrimary} w-full text-xs uppercase animate-pulse`}
+                className={`${styles.btnPrimary} w-full animate-pulse text-xs uppercase`}
               >
                 +100 CRÉDIT MAISON !
               </button>
@@ -169,24 +169,23 @@ export function CasinoHub() {
         </button>
       </div>
 
-      {/* Zone de jeu + Registre des mises */}
-      <section
-  className={
-    activeTab === "roulette"
-      ? "grid gap-6"
-      : "grid gap-6 lg:grid-cols-3"
-  }
->        <div
-          className={`${styles.crtScreen} ${styles.pixelPanel} p-5 sm:p-6 lg:col-span-2`}
-        >
+      {/* Zone de jeu (pleine largeur) + Historique en bas (pleine largeur) */}
+      <section className="flex flex-col gap-6">
+        <div className={`${styles.crtScreen} ${styles.pixelPanel} w-full p-4 sm:p-6`}>
           {activeTab === "slots" ? <SlotMachine /> : <RouletteGame />}
         </div>
 
-        <aside className={`${styles.pixelPanel} p-5 space-y-4`}>
-          <div className="flex items-center justify-between border-b-2 border-amber-300/40 pb-2.5">
-            <span className="text-xs font-black uppercase tracking-wider text-amber-300">
-              [ LOG DES MISES ]
-            </span>
+        {/* HISTORIQUE DES MISES & GAINS EN BAS (Machine à sous + Roulette) */}
+        <footer className={`${styles.pixelPanel} w-full space-y-3.5 p-4 sm:p-5`}>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-amber-300/40 pb-2.5">
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-black uppercase tracking-wider text-amber-300">
+                [ LOG DES MISES &amp; HISTORIQUE DU SALON ]
+              </span>
+              <span className="rounded border border-amber-300/40 bg-black px-2 py-0.5 text-[10px] font-bold text-amber-200">
+                {history.length} OPÉRATION{history.length > 1 ? "S" : ""}
+              </span>
+            </div>
             <span className="text-xs font-black text-amber-300/80">
               ♠ ♥ ♦ ♣
             </span>
@@ -194,23 +193,28 @@ export function CasinoHub() {
 
           {history.length === 0 ? (
             <div className="border-2 border-dashed border-amber-300/30 bg-black/60 p-3 text-xs leading-relaxed text-slate-300">
-              &gt; AUCUNE PARTIE ENREGISTRÉE.
-              <br />
-              &gt; POSEZ UN JETON POUR DÉMARRER...
+              &gt; AUCUNE PARTIE ENREGISTRÉE. POSEZ UN JETON SUR LA MACHINE À SOUS OU LA ROULETTE POUR DÉMARRER...
             </div>
           ) : (
-            <ul className="space-y-2 text-xs">
+            <ul className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
               {history.map((item) => (
                 <li
                   key={item.id}
-                  className="flex items-center justify-between border-2 border-slate-800 bg-black/75 px-2.5 py-1.5"
+                  className="flex items-center justify-between gap-3 border-2 border-slate-800 bg-black/80 px-3 py-2 text-xs shadow-[2px_2px_0_#000]"
                 >
-                  <span className="truncate pr-2 text-slate-200">
-                    {item.label}
-                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate font-bold text-slate-100">
+                      {item.label}
+                    </p>
+                    <p className="text-[10px] text-slate-400">
+                      {item.timestamp}
+                    </p>
+                  </div>
                   <span
-                    className={`shrink-0 font-black ${
-                      item.delta >= 0 ? "text-emerald-400" : "text-rose-400"
+                    className={`shrink-0 rounded border px-2 py-0.5 font-black ${
+                      item.delta >= 0
+                        ? "border-emerald-500/50 bg-emerald-950/70 text-emerald-300"
+                        : "border-rose-500/50 bg-rose-950/70 text-rose-300"
                     }`}
                   >
                     {item.delta >= 0 ? `+${item.delta}` : item.delta}
@@ -219,7 +223,7 @@ export function CasinoHub() {
               ))}
             </ul>
           )}
-        </aside>
+        </footer>
       </section>
 
       {/* Notification de gain interne au Casino */}
