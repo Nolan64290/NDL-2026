@@ -1,25 +1,25 @@
 .duoWidget {
   position: fixed;
   z-index: 61;
-  left: calc(max(1rem, env(safe-area-inset-left)) + 19rem);
-  bottom: max(1rem, env(safe-area-inset-bottom));
+  right: calc(var(--guide-right) + var(--guide-size) + .25rem);
+  bottom: var(--guide-bottom);
   display: flex;
+  flex-direction: row-reverse;
   align-items: flex-end;
   gap: .35rem;
-  max-width: calc(100vw - max(1rem, env(safe-area-inset-left)) - 19.75rem);
+  max-width: calc(100vw - var(--guide-right) - var(--guide-size) - 1rem);
   color: #f3f5f8;
   font-size: .9rem;
   pointer-events: none;
-  transform: scale(1.2);
-  transform-origin: left bottom;
 }
 
 .mascotPair {
   display: flex;
+  flex-direction: row-reverse;
   align-items: flex-end;
-  width: 10.8rem;
-  height: 13rem;
-  flex: 0 0 10.8rem;
+  width: var(--twin-size);
+  height: var(--twin-size);
+  flex: 0 0 var(--twin-size);
   border: 0;
   padding: 0;
   background: transparent;
@@ -89,8 +89,8 @@
 .twinMascot {
   position: relative;
   display: grid;
-  width: 5.4rem;
-  height: 6.5rem;
+  width: 100%;
+  height: 100%;
   place-items: center;
   overflow: visible;
 }
@@ -100,8 +100,7 @@
   height: 100%;
   object-fit: contain;
   object-position: center bottom;
-  transform: scale(2);
-  transform-origin: left bottom;
+  transform: scaleX(-1);
 }
 
 .dialogueButton:focus-visible,
@@ -129,8 +128,8 @@
 .dialogueBubble {
   position: absolute;
   z-index: 2;
-  bottom: 13.3rem;
-  left: -.5rem;
+  bottom: calc(100% + .35rem);
+  right: -.5rem;
   width: min(19rem, calc(100vw - 8rem));
   border: 1px solid rgb(155 216 208 / 35%);
   border-radius: .9rem;
@@ -268,7 +267,7 @@
   z-index: 3;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: flex-end;
   gap: .35rem;
   min-width: max-content;
   pointer-events: auto;
@@ -290,7 +289,7 @@
   position: absolute;
   z-index: 2;
   bottom: calc(100% + .4rem);
-  right: 0;
+  left: 0;
   display: grid;
   width: min(17rem, calc(100vw - 8rem));
   gap: .5rem;
@@ -330,26 +329,9 @@
 
 @media (max-width: 480px) {
   .duoWidget {
-    left: calc(max(.75rem, env(safe-area-inset-left)) + 7.75rem);
-    max-width: calc(100vw - max(.75rem, env(safe-area-inset-left)) - 10.75rem);
     font-size: .82rem;
-    transform: scale(1.1);
   }
 
-  .twinMascot {
-    width: 4.6rem;
-    height: 5.4rem;
-  }
-
-  .mascotPair {
-    width: 6.9rem;
-    height: 8.1rem;
-    flex-basis: 6.9rem;
-  }
-
-  .dialogueBubble {
-    bottom: 8.3rem;
-  }
 
   .dialogueBubble,
   .settingsPanel {
@@ -383,9 +365,6 @@
     padding: .4rem .55rem;
   }
 
-  .twinImage {
-    transform: scale(1.5);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

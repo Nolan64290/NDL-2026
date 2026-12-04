@@ -1,10 +1,10 @@
 .widget {
   position: fixed;
   z-index: 60;
-  bottom: max(1rem, env(safe-area-inset-bottom));
-  left: max(1rem, env(safe-area-inset-left));
-  width: 9.25rem;
-  height: 9.25rem;
+  bottom: var(--guide-bottom);
+  right: var(--guide-right);
+  width: var(--guide-size);
+  height: var(--guide-size);
   color: #2b2118;
   pointer-events: none;
 }
@@ -12,10 +12,10 @@
 .panel {
   position: absolute;
   z-index: 1;
-  bottom: 19.5rem;
-  left: calc(100% - 1.25rem);
-  width: min(27rem, calc(100vw - 10rem));
-  max-height: min(70vh, 38rem);
+  bottom: calc(max(7rem, var(--guide-size)) + .5rem);
+  right: 0;
+  width: min(27rem, calc(100vw - var(--guide-right) - 1rem));
+  max-height: min(38rem, calc(100dvh - max(7rem, var(--guide-size)) - var(--guide-bottom) - 1rem));
   overflow-y: auto;
   pointer-events: auto;
 }
@@ -35,7 +35,7 @@
   min-width: 0;
   overflow-wrap: anywhere;
   border: 1px solid #b99a72;
-  border-radius: 1rem 1rem 1rem .25rem;
+  border-radius: 1rem 1rem .25rem 1rem;
   padding: 1rem 1.1rem;
   background: #fffaf0;
   box-shadow: 0 10px 28px rgb(0 0 0 / 24%);
@@ -47,7 +47,7 @@
 .replyBubble::before {
   position: absolute;
   bottom: -.4rem;
-  left: .7rem;
+  right: .7rem;
   width: .7rem;
   height: .7rem;
   border-right: 1px solid #b99a72;
@@ -173,10 +173,10 @@
 .characterButton {
   position: absolute;
   bottom: 0;
-  left: 0;
+  right: 0;
   display: grid;
-  width: 9.25rem;
-  height: 9.25rem;
+  width: var(--guide-size);
+  height: var(--guide-size);
   place-items: center;
   border: 0;
   border-radius: 0;
@@ -196,15 +196,14 @@
   height: 100%;
   object-fit: contain;
   filter: drop-shadow(0 8px 10px rgb(0 0 0 / 30%));
-  transform: scale(2);
-  transform-origin: left bottom;
+  transform: scaleX(-1);
   transition: transform 180ms ease;
   animation: character-float 3.8s ease-in-out infinite;
 }
 
 .characterButtonOpen .characterImage {
   animation: none;
-  transform: scale(2.1);
+  transform: scaleX(-1);
 }
 
 @keyframes character-float {
@@ -224,32 +223,6 @@
   }
 }
 
-@media (max-width: 480px) {
-  .widget {
-    left: max(.75rem, env(safe-area-inset-left));
-    width: 8.25rem;
-    height: 8.25rem;
-  }
-
-  .panel {
-    bottom: 12.5rem;
-    left: calc(100% - 1rem);
-    width: min(24rem, calc(100vw - 9rem));
-  }
-
-  .characterButton {
-    width: 8.25rem;
-    height: 8.25rem;
-  }
-
-  .characterImage {
-    transform: scale(1.5);
-  }
-
-  .characterButtonOpen .characterImage {
-    transform: scale(1.6);
-  }
-}
 
 @media (prefers-reduced-motion: reduce) {
   .characterImage {

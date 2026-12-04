@@ -16,8 +16,8 @@ const FEATURED_WORK_NAMES = new Set([
   "Pancréas artificiel",
   "Désassembleur atomique",
 ]);
-const featuredWorks = museumData.salles
-  .flatMap((room) => room.oeuvres)
+const works = museumData.salles.flatMap((room) => room.oeuvres);
+const featuredWorks = works
   .filter((work) => FEATURED_WORK_NAMES.has(work.nom))
   .slice(0, 3);
 
@@ -34,7 +34,22 @@ export function CopilotWidget() {
   const toggleRef = useRef<HTMLButtonElement>(null);
   const dialogWasOpened = useRef(false);
 
+  const [selectedWork, setSelectedWork] = useState<(typeof works)[number]>();
+  useEffect(() => {
+    function inspect(event: MessageEvent) {
+      const gallery = document.querySelector<HTMLIFrameElement>(".museum-home > iframe");
+      if (!gallery || event.source !== gallery.contentWindow || event.origin !== location.origin ||
+          event.data?.type !== "museum-inspection") return;
+      const work = works.find(item => item.id === event.data.id);
+      setSelectedWork(work);
+      if (work && mascotsVisible) playSpeechSound();
+    }
+    window.addEventListener("message", inspect);
+    return () => window.removeEventListener("message", inspect);
+  }, [mascotsVisible]);
+
   function openCopilot() {
+    setSelectedWork(undefined);
     if (isOpen) {
       inputRef.current?.focus();
       return;
@@ -44,13 +59,14 @@ export function CopilotWidget() {
   }
 
   function toggleCopilot() {
+    if (selectedWork) { setSelectedWork(undefined); setIsOpen(false); return; }
     if (!isOpen) playSpeechSound();
     setIsOpen((open) => !open);
   }
 
   const handleMascotVisibilityChange = useCallback((visible: boolean) => {
     setMascotsVisible(visible);
-    if (!visible) setIsOpen(false);
+    if (!visible) { setIsOpen(false); setSelectedWork(undefined); }
   }, []);
 
   useEffect(() => {
@@ -144,8 +160,14 @@ export function CopilotWidget() {
             className={styles.panel}
             role="dialog"
             aria-label="Assistant Gardien du musée"
-            hidden={!isOpen}
+            hidden={!isOpen && !selectedWork}
           >
+            {selectedWork ? (
+              <div className={styles.replyBubble} role="status">
+                <strong>{selectedWork.nom}</strong>
+                <p>{selectedWork.description}</p>
+              </div>
+            ) : (
             <div className={styles.bubbles}>
               <div className={styles.replyBubble} aria-busy={isLoading}>
                 <p role="status" aria-live="polite" aria-atomic="true">
@@ -203,6 +225,7 @@ export function CopilotWidget() {
                 </div>
               </form>
             </div>
+            )}
           </section>
 
           {mascotsVisible && (
@@ -211,11 +234,11 @@ export function CopilotWidget() {
               type="button"
               ref={toggleRef}
               onClick={toggleCopilot}
-              aria-expanded={isOpen}
+              aria-expanded={isOpen || Boolean(selectedWork)}
               aria-controls="copilot-panel"
               aria-haspopup="dialog"
               aria-label={
-                isOpen ? "Fermer le dialogue du Gardien" : "Ouvrir le dialogue du Gardien"
+                isOpen || selectedWork ? "Fermer le dialogue du Gardien" : "Ouvrir le dialogue du Gardien"
               }
             >
               <Image
@@ -231,7 +254,7 @@ export function CopilotWidget() {
         </aside>
       )}
       <MascotteDuo
-        copilotOpen={isOpen}
+        copilotOpen={isOpen || Boolean(selectedWork)}
         offlineMode={offlineMode}
         onVisibilityChange={handleMascotVisibilityChange}
         onOpenCopilot={openCopilot}

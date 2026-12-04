@@ -293,6 +293,7 @@ async function prepareVisit(){
   document.querySelector('.visitor').inert=false;
 }
 function endFocus(){
+  notifyGuide(null);
   cancelAnimationFrame(focusFrame);
   focusedExhibit=null;
   focusProgress=0;
@@ -1074,6 +1075,10 @@ function renderExits() {
 function isWingExhibit(exhibit){
   return exhibit.station==='gauche' || exhibit.station==='droite';
 }
+function notifyGuide(exhibit){
+  const id=exhibit ? exhibit.image.split('/').pop().replace(/\.webp$/,'') : null;
+  window.parent.postMessage({type:'museum-inspection',id},location.origin);
+}
 function inspect(exhibit,button) {
   if (walking) return;
   if(isWingExhibit(exhibit)){
@@ -1081,6 +1086,7 @@ function inspect(exhibit,button) {
     focusStartAngle=displayedAngle();
     stopTurn();
     focusedExhibit=exhibit;
+    notifyGuide(exhibit);
 
     closeFocus.hidden=false;
     stage.classList.add('is-focused');
@@ -1099,6 +1105,7 @@ function inspect(exhibit,button) {
   else draw(zoom,exhibit.art);
   const artwork=exhibit.image ? photo : zoom;
   detail.showModal();
+  notifyGuide(exhibit);
   if (!motion.matches) artwork.animate([{transform:'scale(.42)',opacity:.2},{transform:'scale(1)',opacity:1}],{duration:340,easing:'ease-out'});
 }
 
@@ -1137,7 +1144,7 @@ document.querySelectorAll('[data-look]').forEach(button => button.addEventListen
   look(input);
 }));
 document.querySelector('#close').addEventListener('click',()=>detail.close());
-detail.addEventListener('close',()=>inspected?.focus());
+detail.addEventListener('close',()=>{notifyGuide(null);inspected?.focus()});
 function routeTo(destination) {
   const paths = [[current]];
   const seen = new Set([current]);
