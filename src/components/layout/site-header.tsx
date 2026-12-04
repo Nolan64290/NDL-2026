@@ -8,6 +8,7 @@ export function SiteHeader() {
         Musée Pau&apos;liakov
         <Image src="/logo-pauliakov.webp" alt="" width={44} height={44} unoptimized />
       </Link>
+      <Link href="/inventions/brick_break" className="museum-game-link">Casse-briques</Link>
     </header>
   );
 }

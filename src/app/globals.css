@@ -76,6 +76,11 @@ button { font: inherit; }
 }
 
 .museum-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
   padding: 10px clamp(12px, 2vw, 32px);
   background: #141615;
   color: #f6eee1;
@@ -90,3 +95,6 @@ body:has(.mcfirst-viewer) > header { display: none; }
 
 .museum-brand { display: inline-flex; align-items: center; gap: .55rem; vertical-align: middle; }
 .museum-brand img { width: clamp(32px, 4vw, 44px); height: auto; image-rendering: pixelated; }
+
+.museum-game-link { padding: .55rem .85rem; border: 1px solid #a48b72; border-radius: 5px; background: #27231f; font: 600 .9rem/1.3 system-ui, sans-serif; }
+.museum-game-link:hover, .museum-game-link:focus-visible { background: #42382d; }

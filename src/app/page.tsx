@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { CopilotWidget } from "@/inventions/copilote/components/copilot-widget";
 
 export default function HomePage() {
   const frame = useRef<HTMLIFrameElement>(null);
@@ -39,6 +40,7 @@ export default function HomePage() {
   return (
     <main className="museum-home">
       <iframe ref={frame} src="/galerie/index.html" title="Visite interactive du Musée Pau'liakov" />
+      <CopilotWidget />
     </main>
   );
 }

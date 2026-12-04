@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Send } from "lucide-react";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
 import museumData from "../musee_data.json";
 import styles from "../styles.module.css";
 import { CopilotGrimoire } from "./copilot-grimoire";
@@ -23,12 +22,6 @@ const featuredWorks = museumData.salles
   .slice(0, 3);
 
 export function CopilotWidget() {
-  const pathname = usePathname();
-  if (pathname.startsWith("/galerie/")) return null;
-  return <MuseumCopilot />;
-}
-
-function MuseumCopilot() {
   const [isOpen, setIsOpen] = useState(false);
   const [question, setQuestion] = useState("");
   const [reply, setReply] = useState(
