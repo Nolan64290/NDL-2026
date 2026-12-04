@@ -1,0 +1,422 @@
+/* src/inventions/casino/styles.module.css */
+
+.casinoRoot {
+  image-rendering: pixelated;
+  font-family: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: #f8fafc;
+}
+
+.casinoRoot svg,
+.casinoRoot img {
+  image-rendering: pixelated;
+  shape-rendering: crispEdges;
+}
+
+.pixelTitle {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.04em;
+  line-height: 1.25;
+}
+
+.eyebrow {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fcd34d;
+  text-shadow: 2px 2px 0 #000000;
+}
+
+/* Scanlines CRT */
+.crtScreen {
+  position: relative;
+}
+
+.crtScreen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 30;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.025) 0px,
+    rgba(255, 255, 255, 0.025) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+/* Ampoules clignotantes 8-bit */
+@keyframes pixelBulbBlink {
+  0%, 49% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50%, 100% {
+    opacity: 0.35;
+    transform: scale(0.9);
+  }
+}
+
+.bulb {
+  border-radius: 0;
+  animation: pixelBulbBlink 1s steps(1, end) infinite;
+}
+
+/* Panneaux avec bordure bitmap pixelisée */
+.pixelPanel {
+  border-radius: 0;
+  border-style: solid;
+  border-width: 12px;
+  border-color: #f3c64f;
+  border-image-slice: 4;
+  border-image-width: 12px;
+  border-image-repeat: round;
+  border-image-source: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' shape-rendering='crispEdges'><rect x='2' y='0' width='8' height='1' fill='%23000'/><rect x='1' y='1' width='1' height='1' fill='%23000'/><rect x='10' y='1' width='1' height='1' fill='%23000'/><rect x='0' y='2' width='1' height='8' fill='%23000'/><rect x='11' y='2' width='1' height='8' fill='%23000'/><rect x='1' y='10' width='1' height='1' fill='%23000'/><rect x='10' y='10' width='1' height='1' fill='%23000'/><rect x='2' y='11' width='8' height='1' fill='%23000'/><rect x='2' y='1' width='2' height='1' fill='%23fef08a'/><rect x='4' y='1' width='2' height='1' fill='%23f3c64f'/><rect x='6' y='1' width='2' height='1' fill='%23fef08a'/><rect x='8' y='1' width='2' height='1' fill='%23d97706'/><rect x='2' y='2' width='2' height='1' fill='%23d97706'/><rect x='4' y='2' width='2' height='1' fill='%23b45309'/><rect x='6' y='2' width='2' height='1' fill='%23f3c64f'/><rect x='8' y='2' width='2' height='1' fill='%2392400e'/><rect x='1' y='2' width='1' height='2' fill='%23fef08a'/><rect x='1' y='4' width='1' height='2' fill='%23f3c64f'/><rect x='1' y='6' width='1' height='2' fill='%23fef08a'/><rect x='1' y='8' width='1' height='2' fill='%23d97706'/><rect x='2' y='3' width='1' height='2' fill='%23d97706'/><rect x='2' y='5' width='1' height='2' fill='%23b45309'/><rect x='2' y='7' width='1' height='2' fill='%23f3c64f'/><rect x='10' y='2' width='1' height='2' fill='%23b45309'/><rect x='10' y='4' width='1' height='2' fill='%2378350f'/><rect x='10' y='6' width='1' height='2' fill='%23b45309'/><rect x='10' y='8' width='1' height='2' fill='%23451a03'/><rect x='9' y='3' width='1' height='2' fill='%23f3c64f'/><rect x='9' y='5' width='1' height='2' fill='%2392400e'/><rect x='9' y='7' width='1' height='2' fill='%2378350f'/><rect x='2' y='10' width='2' height='1' fill='%23b45309'/><rect x='4' y='10' width='2' height='1' fill='%2378350f'/><rect x='6' y='10' width='2' height='1' fill='%23b45309'/><rect x='8' y='10' width='2' height='1' fill='%23451a03'/><rect x='2' y='9' width='2' height='1' fill='%23f3c64f'/><rect x='4' y='9' width='2' height='1' fill='%2392400e'/><rect x='6' y='9' width='2' height='1' fill='%2378350f'/><rect x='8' y='9' width='2' height='1' fill='%23451a03'/><rect x='3' y='3' width='6' height='1' fill='%23000'/><rect x='3' y='8' width='6' height='1' fill='%23000'/><rect x='3' y='4' width='1' height='4' fill='%23000'/><rect x='8' y='4' width='1' height='4' fill='%23000'/></svg>");
+  background-color: #090d16;
+  background-clip: padding-box;
+}
+
+.pixelFelt {
+  border-radius: 0;
+  border-style: solid;
+  border-width: 12px;
+  border-color: #f3c64f;
+  border-image-slice: 4;
+  border-image-width: 12px;
+  border-image-repeat: round;
+  border-image-source: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' shape-rendering='crispEdges'><rect x='2' y='0' width='8' height='1' fill='%23000'/><rect x='1' y='1' width='1' height='1' fill='%23000'/><rect x='10' y='1' width='1' height='1' fill='%23000'/><rect x='0' y='2' width='1' height='8' fill='%23000'/><rect x='11' y='2' width='1' height='8' fill='%23000'/><rect x='1' y='10' width='1' height='1' fill='%23000'/><rect x='10' y='10' width='1' height='1' fill='%23000'/><rect x='2' y='11' width='8' height='1' fill='%23000'/><rect x='2' y='1' width='2' height='1' fill='%23fef08a'/><rect x='4' y='1' width='2' height='1' fill='%23f3c64f'/><rect x='6' y='1' width='2' height='1' fill='%23fef08a'/><rect x='8' y='1' width='2' height='1' fill='%23d97706'/><rect x='2' y='2' width='2' height='1' fill='%23d97706'/><rect x='4' y='2' width='2' height='1' fill='%23b45309'/><rect x='6' y='2' width='2' height='1' fill='%23f3c64f'/><rect x='8' y='2' width='2' height='1' fill='%2392400e'/><rect x='1' y='2' width='1' height='2' fill='%23fef08a'/><rect x='1' y='4' width='1' height='2' fill='%23f3c64f'/><rect x='1' y='6' width='1' height='2' fill='%23fef08a'/><rect x='1' y='8' width='1' height='2' fill='%23d97706'/><rect x='2' y='3' width='1' height='2' fill='%23d97706'/><rect x='2' y='5' width='1' height='2' fill='%23b45309'/><rect x='2' y='7' width='1' height='2' fill='%23f3c64f'/><rect x='10' y='2' width='1' height='2' fill='%23b45309'/><rect x='10' y='4' width='1' height='2' fill='%2378350f'/><rect x='10' y='6' width='1' height='2' fill='%23b45309'/><rect x='10' y='8' width='1' height='2' fill='%23451a03'/><rect x='9' y='3' width='1' height='2' fill='%23f3c64f'/><rect x='9' y='5' width='1' height='2' fill='%2392400e'/><rect x='9' y='7' width='1' height='2' fill='%2378350f'/><rect x='2' y='10' width='2' height='1' fill='%23b45309'/><rect x='4' y='10' width='2' height='1' fill='%2378350f'/><rect x='6' y='10' width='2' height='1' fill='%23b45309'/><rect x='8' y='10' width='2' height='1' fill='%23451a03'/><rect x='2' y='9' width='2' height='1' fill='%23f3c64f'/><rect x='4' y='9' width='2' height='1' fill='%2392400e'/><rect x='6' y='9' width='2' height='1' fill='%2378350f'/><rect x='8' y='9' width='2' height='1' fill='%23451a03'/><rect x='3' y='3' width='6' height='1' fill='%23000'/><rect x='3' y='8' width='6' height='1' fill='%23000'/><rect x='3' y='4' width='1' height='4' fill='%23000'/><rect x='8' y='4' width='1' height='4' fill='%23000'/></svg>");
+  background-color: #093824;
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 0),
+    radial-gradient(rgba(0, 0, 0, 0.28) 1px, transparent 0);
+  background-size: 8px 8px;
+  background-position: 0 0, 4px 4px;
+  background-clip: padding-box;
+}
+
+.pixelBoxDark {
+  border-radius: 0;
+  border: 2px solid rgba(243, 198, 79, 0.65);
+  box-shadow: 3px 3px 0 #000000;
+}
+
+/* Boutons d'arcade */
+.btnPrimary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0;
+  border: 3px solid #fef08a;
+  background: #eab308;
+  padding: 0.7rem 1.15rem;
+  font-size: 0.78rem;
+  font-weight: 900;
+  color: #1a1202;
+  box-shadow: 4px 4px 0 #000000;
+  transition: transform 60ms steps(2), background-color 60ms steps(2);
+}
+
+.btnPrimary:hover:not(:disabled) {
+  background: #facc15;
+}
+
+.btnPrimary:active:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0 #000000;
+}
+
+.btnSecondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0;
+  border: 3px solid rgba(243, 198, 79, 0.55);
+  background: #0e1622;
+  padding: 0.7rem 1.15rem;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #fde68a;
+  box-shadow: 4px 4px 0 #000000;
+  transition: transform 60ms steps(2), background-color 60ms steps(2);
+}
+
+.btnSecondary:hover:not(:disabled) {
+  border-color: #f3c64f;
+  background: #172336;
+}
+
+.btnSecondary:active:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0 #000000;
+}
+
+/* Tambour de machine à sous */
+.reelDrum {
+  border-radius: 0;
+  background-color: #0b101b;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.04) 0px,
+    rgba(255, 255, 255, 0.04) 2px,
+    transparent 2px,
+    transparent 4px
+  );
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.9);
+}
+
+.pixelChipBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  transition: transform 60ms steps(2), filter 60ms steps(2);
+}
+
+.pixelChipBtn:hover:not(:disabled) {
+  transform: translateY(-3px);
+  filter: brightness(1.08);
+}
+
+.pixelChipBtn:active:not(:disabled) {
+  transform: translateY(2px);
+}
+
+/* =========================================================
+   REFONTE PREMIUM — ROULETTE DE CASINO
+   ========================================================= */
+
+.rouletteShell {
+  position: relative;
+  border-radius: 1.25rem;
+  border: 1px solid rgba(243, 198, 79, 0.28);
+  background:
+    radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.16), transparent 55%),
+    radial-gradient(circle at 50% 35%, rgba(243, 198, 79, 0.08), transparent 60%),
+    linear-gradient(180deg, #070b12 0%, #0b131d 55%, #060a10 100%);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+}
+
+/* Scène centrale de la roue */
+.rouletteStage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 1.75rem 1rem 1.5rem;
+  transition: padding 450ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.rouletteStageSpinning {
+  padding-top: 2.25rem;
+  padding-bottom: 2.25rem;
+}
+
+/* Halo lumineux dynamique sous la roue */
+.rouletteSpotlight {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(560px, 95vw);
+  height: min(560px, 95vw);
+  transform: translate(-50%, -50%) scale(0.92);
+  border-radius: 9999px;
+  pointer-events: none;
+  background: radial-gradient(
+    circle,
+    rgba(243, 198, 79, 0.22) 0%,
+    rgba(16, 185, 129, 0.14) 38%,
+    rgba(0, 0, 0, 0) 72%
+  );
+  filter: blur(18px);
+  opacity: 0.7;
+  transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1), opacity 600ms ease;
+}
+
+.rouletteSpotlightActive {
+  transform: translate(-50%, -50%) scale(1.16);
+  opacity: 1;
+}
+
+/* Cadre acajou & laiton autour du cylindre */
+.wheelBezel {
+  position: relative;
+  border-radius: 9999px;
+  padding: 14px;
+  background:
+    radial-gradient(circle at 30% 25%, #5c2810 0%, #311206 58%, #160702 100%);
+  box-shadow:
+    0 28px 65px rgba(0, 0, 0, 0.85),
+    0 0 0 2px rgba(243, 198, 79, 0.65),
+    0 0 0 6px rgba(15, 23, 42, 0.9),
+    0 0 0 7px rgba(243, 198, 79, 0.22),
+    inset 0 4px 14px rgba(254, 240, 138, 0.24),
+    inset 0 -10px 20px rgba(0, 0, 0, 0.85);
+  transition:
+    transform 650ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 500ms ease;
+}
+
+.wheelBezelSpinning {
+  transform: scale(1.08);
+  box-shadow:
+    0 34px 90px rgba(0, 0, 0, 0.92),
+    0 0 48px rgba(243, 198, 79, 0.32),
+    0 0 0 3px rgba(254, 240, 138, 0.9),
+    0 0 0 8px rgba(15, 23, 42, 0.95),
+    inset 0 4px 18px rgba(254, 240, 138, 0.35),
+    inset 0 -10px 22px rgba(0, 0, 0, 0.9);
+}
+
+/* Reflet vitré subtil au-dessus du cylindre */
+.wheelGlassSheen {
+  position: absolute;
+  inset: 14px;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(255, 255, 255, 0.03) 36%,
+    transparent 52%,
+    rgba(0, 0, 0, 0.25) 100%
+  );
+}
+
+/* Particules dorées subtiles (lancement & victoire) */
+@keyframes rouletteParticleFloat {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.4);
+  }
+  25% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--px)), calc(-50% + var(--py))) scale(1.1);
+  }
+}
+
+.rouletteParticle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: radial-gradient(circle, #fef08a 0%, #f59e0b 70%, transparent 100%);
+  box-shadow: 0 0 10px rgba(253, 224, 71, 0.85);
+  animation: rouletteParticleFloat 1.5s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+/* Tapis de mises horizontal en bas */
+.tableSurface {
+  border-radius: 1rem;
+  border: 2px solid rgba(243, 198, 79, 0.45);
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(16, 185, 129, 0.24) 0%, rgba(6, 78, 59, 0.92) 55%, #042f21 100%);
+  box-shadow:
+    inset 0 2px 24px rgba(0, 0, 0, 0.55),
+    0 12px 32px rgba(0, 0, 0, 0.5);
+  transition: opacity 350ms ease, filter 350ms ease;
+}
+
+.tableSurfaceDimmed {
+  opacity: 0.72;
+  filter: saturate(0.82);
+}
+
+.tableCell {
+  position: relative;
+  transition: background-color 140ms ease, transform 120ms ease, box-shadow 140ms ease;
+}
+
+.tableCell:hover:not(:disabled) {
+  background-color: rgba(253, 224, 71, 0.16);
+}
+
+.actionPill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  border-radius: 0.625rem;
+  border: 1px solid rgba(243, 198, 79, 0.35);
+  background: rgba(15, 23, 42, 0.85);
+  padding: 0.45rem 0.75rem;
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: #fde68a;
+  transition: background-color 150ms ease, border-color 150ms ease, transform 120ms ease;
+}
+
+.actionPill:hover:not(:disabled) {
+  border-color: rgba(253, 224, 71, 0.85);
+  background: rgba(30, 41, 59, 0.95);
+  transform: translateY(-1px);
+}
+
+.actionPill:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.spinCta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  border-radius: 0.85rem;
+  border: 2px solid #fef08a;
+  background: linear-gradient(180deg, #facc15 0%, #d97706 100%);
+  padding: 0.85rem 2rem;
+  font-size: 0.85rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #1a1202;
+  box-shadow:
+    0 10px 28px rgba(234, 179, 8, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  transition: transform 150ms ease, box-shadow 150ms ease, filter 150ms ease;
+}
+
+.spinCta:hover:not(:disabled) {
+  filter: brightness(1.08);
+  transform: translateY(-2px);
+  box-shadow:
+    0 14px 34px rgba(234, 179, 8, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+.spinCta:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.spinCta:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wheelBezel,
+  .rouletteSpotlight,
+  .rouletteStage {
+    transition: none;
+  }
+  .rouletteParticle {
+    animation: none;
+    display: none;
+  }
+}
