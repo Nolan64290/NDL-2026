@@ -44,13 +44,13 @@ const bottomWallMessages = [
   "La raquette, c'est décoratif ?",
 ];
 const wallCrackMessages = [
-  "Oh ! La bordure se fissure !",
+  "Il me fissure mon cadre !",
   "Ça, c'était pas prévu !",
-  "Quoi ? Le cadre cède ?!",
-  "Attention, ça craque de partout !",
+  "Ya le chèque de caution !!!",
+  "Ça va PETER, PETER !",
 ];
 const brickHitMessages = [
-  "Un bloc. Quel exploit.",
+  "Un bloc. WOW",
   "La chance, ça compte comme du skill ?",
   "Précision toute relative.",
   "Tu peux faire mieux. Peut-être.",
@@ -728,7 +728,7 @@ export default function BrickBreakInvention() {
                   Messire Casse-Briques, puis-je vous demander de recommencer ?
                 </button>
                 <button className={styles.boardContinueButton} type="button" onClick={continueAfterClear}>
-                  rien ne m&apos;arrête
+                  choisir la violence (il mérite)
                 </button>
               </div>
             </div>
