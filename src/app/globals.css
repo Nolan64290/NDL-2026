@@ -99,8 +99,8 @@ html:has(.mcfirst-viewer), body:has(.mcfirst-viewer) { background: transparent; 
 body:has(.mcfirst-viewer) > header { display: none; }
 .mcfirst-viewer { display: block; width: 100vw; height: 100dvh; }
 
-.museum-brand { display: inline-flex; align-items: center; gap: .55rem; vertical-align: middle; }
+.museum-brand { font-family: "Cinzel", Georgia, serif; font-weight: 600; display: inline-flex; align-items: center; gap: .55rem; vertical-align: middle; }
 .museum-brand img { width: clamp(32px, 4vw, 44px); height: auto; image-rendering: pixelated; }
 
-.museum-game-link { padding: .55rem .85rem; border: 1px solid #a48b72; border-radius: 5px; background: #27231f; font: 600 .9rem/1.3 system-ui, sans-serif; }
+.museum-game-link { padding: .55rem .85rem; border: 1px solid #a48b72; border-radius: 5px; background: #27231f; font: 600 1rem/1.3 "Pixelify Sans", system-ui, sans-serif; }
 .museum-game-link:hover, .museum-game-link:focus-visible { background: #42382d; }

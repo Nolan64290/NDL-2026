@@ -373,3 +373,7 @@
     animation: none;
   }
 }
+
+.dialogueMessage strong {
+  font-family: "Pixelify Sans", system-ui, sans-serif;
+}

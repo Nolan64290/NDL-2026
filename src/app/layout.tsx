@@ -13,6 +13,9 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="fr">
+      <head>
+        <link rel="stylesheet" href="/fonts/museum.css" />
+      </head>
       <body>
         <SiteHeader />
         {children}
