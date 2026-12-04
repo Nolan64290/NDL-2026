@@ -56,7 +56,7 @@ export async function POST(request: Request) {
     });
   } catch {
     return NextResponse.json(
-      { error: "Erreur lors du calcul de la taxe du Fisqué." },
+      { error: "Erreur lors du calcul de la taxe du Fisque." },
       { status: 500 }
     );
   }

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useCasino } from "./casino-context";
 import { casinoSound } from "./sound";
 import styles from "../styles.module.css";
@@ -95,6 +96,7 @@ const SLOT_ITEMS_CATALOG: SlotItemConfig[] = [
     tripleMultiplier: 2,
     pairMultiplier: 1.2,
     sprite: "bolt",
+    image: "/images/slots/coca.webp",
     accentClass: "text-slate-200 border-slate-400 bg-slate-500/15",
     casinoBadge: "×2",
   },
@@ -110,7 +112,7 @@ const SLOT_ITEMS_CATALOG: SlotItemConfig[] = [
     tripleMultiplier: 2,
     pairMultiplier: 1.2,
     sprite: "chip",
-    image: "/images/popups/ecouteurPOPUPS.webp",
+    image: "/images/slots/airpods.webp",
     accentClass: "text-slate-200 border-slate-400 bg-slate-500/15",
     casinoBadge: "×2",
   },
@@ -126,6 +128,7 @@ const SLOT_ITEMS_CATALOG: SlotItemConfig[] = [
     tripleMultiplier: 2,
     pairMultiplier: 1.2,
     sprite: "sun",
+    image: "/images/slots/mcfirst.webp",
     accentClass: "text-slate-200 border-slate-400 bg-slate-500/15",
     casinoBadge: "×2",
   },
@@ -141,6 +144,7 @@ const SLOT_ITEMS_CATALOG: SlotItemConfig[] = [
     tripleMultiplier: 2,
     pairMultiplier: 1.2,
     sprite: "gear",
+    image: "/images/slots/casino20.webp",
     accentClass: "text-slate-200 border-slate-400 bg-slate-500/15",
     casinoBadge: "×2",
   },
@@ -156,6 +160,7 @@ const SLOT_ITEMS_CATALOG: SlotItemConfig[] = [
     tripleMultiplier: 2,
     pairMultiplier: 1.2,
     sprite: "eye",
+    image: "/images/slots/offshore.webp",
     accentClass: "text-slate-200 border-slate-400 bg-slate-500/15",
     casinoBadge: "×2",
   },
@@ -171,7 +176,7 @@ const SLOT_ITEMS_CATALOG: SlotItemConfig[] = [
     tripleMultiplier: 2,
     pairMultiplier: 1.2,
     sprite: "hourglass",
-    image: "/images/popups/pancreasPOPUP.webp",
+    image: "/images/slots/pancreas.webp",
     accentClass: "text-slate-200 border-slate-400 bg-slate-500/15",
     casinoBadge: "×2",
   },
@@ -189,7 +194,7 @@ const SLOT_ITEMS_CATALOG: SlotItemConfig[] = [
     tripleMultiplier: 6,
     pairMultiplier: 2,
     sprite: "sun",
-    image: "/images/popups/POPUPKFC.webp",
+    image: "/images/slots/kfc.webp",
     accentClass: "text-amber-300 border-amber-300 bg-amber-400/15",
     casinoBadge: "★ ×6",
   },
@@ -220,6 +225,7 @@ const SLOT_ITEMS_CATALOG: SlotItemConfig[] = [
     tripleMultiplier: 6,
     pairMultiplier: 2,
     sprite: "atom",
+    image: "/images/slots/desassembleur.webp",
     accentClass: "text-amber-300 border-amber-300 bg-amber-400/15",
     casinoBadge: "★ ×6",
   },
@@ -235,7 +241,7 @@ const SLOT_ITEMS_CATALOG: SlotItemConfig[] = [
     tripleMultiplier: 6,
     pairMultiplier: 2,
     sprite: "bolt",
-    image: "/images/popups/CHAUSSURE.webp",
+    image: "/images/slots/chaussure.webp",
     accentClass: "text-amber-300 border-amber-300 bg-amber-400/15",
     casinoBadge: "★ ×6",
   },
@@ -253,7 +259,7 @@ const SLOT_ITEMS_CATALOG: SlotItemConfig[] = [
     tripleMultiplier: 15,
     pairMultiplier: 3.5,
     sprite: "rocket",
-    image: "/images/popups/TMAXPOPUP.webp",
+    image: "/images/slots/tmax.webp",
     accentClass: "text-emerald-300 border-emerald-300 bg-emerald-400/20",
     casinoBadge: "✦ ×15",
   },
@@ -269,7 +275,7 @@ const SLOT_ITEMS_CATALOG: SlotItemConfig[] = [
     tripleMultiplier: 25,
     pairMultiplier: 5,
     sprite: "atom",
-    image: "/images/popups/puffPOPUP.webp",
+    image: "/images/slots/puff.webp",
     accentClass: "text-cyan-300 border-cyan-300 bg-cyan-400/20",
     casinoBadge: "✦ ×25",
   },
@@ -405,13 +411,16 @@ function SlotItemVisual({
 }) {
   if (symbol.image) {
     return (
-      <img
+      <Image
         src={symbol.image}
+        width={224}
+        height={128}
+        unoptimized
         alt={symbol.label}
         className={
           size === "main"
-            ? "h-full w-full object-cover"
-            : "h-6 w-10 rounded-xs border border-amber-300/40 object-cover"
+            ? "h-full w-full object-contain"
+            : "h-6 w-10 object-contain"
         }
       />
     );

@@ -257,7 +257,7 @@ export function CasinoHub() {
       {/* Interface de Succès style Minecraft (bouton coin bas-droit + overlay) */}
       <MinecraftAchievements />
 
-      {/* Easter Egg Konami Code : Derby du Fisqué */}
+      {/* Easter Egg Konami Code : Derby du Fisque */}
       <KonamiHorseRace />
     </div>
   );

@@ -83,7 +83,7 @@ function drawPixelHorse(
 
   ctx.save();
 
-  // Aura néon turbo pour LE FISQUÉ lors du dépassement truqué
+  // Aura néon turbo pour LE FISQUE lors du dépassement truqué
   if (turboActive) {
     ctx.shadowColor = "#f43f5e";
     ctx.shadowBlur = 18;
@@ -116,11 +116,11 @@ function drawPixelHorse(
   ctx.fillStyle = maneColor;
   ctx.fillRect(ox + px * 6, oy + px, px, px * 2);
 
-  // Œil (rouge incandescent pour LE FISQUÉ)
+  // Œil (rouge incandescent pour LE FISQUE)
   ctx.fillStyle = variant === "fisque" ? "#fef08a" : "#0f172a";
   ctx.fillRect(ox + px * 9, oy + 1, 3, 3);
 
-  // Lunettes noires "BANQUIER" sur LE FISQUÉ
+  // Lunettes noires "BANQUIER" sur LE FISQUE
   if (variant === "fisque") {
     ctx.fillStyle = "#000000";
     ctx.fillRect(ox + px * 8 + 2, oy + 1, px * 2, 3);
@@ -338,7 +338,7 @@ export function KonamiHorseRace() {
       if (!data.alreadyApplied && verifiedPenalty > 0) {
         placeBet(
           verifiedPenalty,
-          `TAXE DU FISQUÉ — Derby Truqué (-67% : -${verifiedPenalty} jetons)`
+          `TAXE DU FISQUE — Derby Truqué (-67% : -${verifiedPenalty} jetons)`
         );
       }
 
@@ -352,7 +352,7 @@ export function KonamiHorseRace() {
       if (fallbackPenalty > 0) {
         placeBet(
           fallbackPenalty,
-          `TAXE DU FISQUÉ — Derby Truqué (-67% : -${fallbackPenalty} jetons)`
+          `TAXE DU FISQUE — Derby Truqué (-67% : -${fallbackPenalty} jetons)`
         );
       }
       setReceipt({
@@ -401,8 +401,8 @@ export function KonamiHorseRace() {
         const pProg = playerProgRef.current;
         const fProg = fisqueProgRef.current;
 
-        // Phase 1 : Le Fisqué laisse croire au joueur qu'il domine (vitesse modérée au début)
-        // Phase 2 : Dès que le joueur dépasse 62 % OU que le Fisqué approche de la fin, turbo imparable !
+        // Phase 1 : Le Fisque laisse croire au joueur qu'il domine (vitesse modérée au début)
+        // Phase 2 : Dès que le joueur dépasse 62 % OU que le Fisque approche de la fin, turbo imparable !
         const triggerTurbo = pProg >= 0.62 || fProg >= 0.68;
 
         if (triggerTurbo && curStage === "racing") {
@@ -427,13 +427,13 @@ export function KonamiHorseRace() {
           spawnDust(fx - 20, 260, "#f43f5e", 2);
         }
 
-        // Le Fisqué franchit toujours la ligne d'arrivée en premier
+        // Le Fisque franchit toujours la ligne d'arrivée en premier
         if (fisqueProgRef.current >= 1) {
           stageRef.current = "defeat";
           setStage("defeat");
         }
       } else if (curStage === "defeat") {
-        // Célébration dansante du cheval du Fisqué
+        // Célébration dansante du cheval du Fisque
         fisqueStepRef.current += dt * 5;
       }
 
@@ -493,7 +493,7 @@ export function KonamiHorseRace() {
       ctx.fillStyle = "rgba(56, 189, 248, 0.5)";
       ctx.fillText("COULOIR 1 // LE JOUEUR", 92, 148);
       ctx.fillStyle = "rgba(244, 63, 94, 0.65)";
-      ctx.fillText("COULOIR 2 // LE FISQUÉ (BANQUE)", 92, 238);
+      ctx.fillText("COULOIR 2 // LE FISQUE (BANQUE)", 92, 238);
 
       // Ligne de départ (blanche)
       ctx.fillStyle = "#e2e8f0";
@@ -552,7 +552,7 @@ export function KonamiHorseRace() {
         ctx.fillStyle = "#ffffff";
         ctx.font = "bold 13px monospace";
         ctx.textAlign = "center";
-        ctx.fillText("⚠ ALERTE TURBO : LE FISQUÉ ACCÉLÈRE !", CANVAS_W / 2, 62);
+        ctx.fillText("⚠ ALERTE TURBO : LE FISQUE ACCÉLÈRE !", CANVAS_W / 2, 62);
         ctx.restore();
       }
 
@@ -571,7 +571,7 @@ export function KonamiHorseRace() {
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Mini-jeu secret Konami Code : Le Derby du Fisqué"
+      aria-label="Mini-jeu secret Konami Code : Le Derby du Fisque"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-3 font-mono text-white backdrop-blur-md sm:p-5"
     >
       <div
@@ -584,7 +584,7 @@ export function KonamiHorseRace() {
               ★ EASTER EGG DÉBLOQUÉ • KONAMI CODE ★
             </p>
             <h2 className="text-base font-black uppercase tracking-wider text-white drop-shadow-[2px_2px_0_#000] sm:text-xl">
-              LE DERBY DU FISQUÉ — GRAND PRIX DU CASINO
+              LE DERBY DU FISQUE — GRAND PRIX DU CASINO
             </h2>
           </div>
 
@@ -629,7 +629,7 @@ export function KonamiHorseRace() {
 
             <div className={`${styles.ledDisplay} rounded-lg p-2.5`}>
               <div className="flex items-center justify-between text-[10px] font-black text-rose-300">
-                <span>LE FISQUÉ</span>
+                <span>LE FISQUE</span>
                 <span>{Math.round(fisqueProgress * 100)}%</span>
               </div>
               <div className="mt-1.5 h-2.5 w-full overflow-hidden rounded bg-slate-900 border border-rose-400/50">
@@ -664,7 +664,7 @@ export function KonamiHorseRace() {
               <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/75 p-4 text-center">
                 {stage === "boot" ? (
                   <p className="animate-pulse text-lg font-black uppercase tracking-widest text-amber-300 sm:text-2xl">
-                    INSERT COIN // DÉFI DU FISQUÉ !
+                    INSERT COIN // DÉFI DU FISQUE !
                   </p>
                 ) : (
                   <>
@@ -697,7 +697,7 @@ export function KonamiHorseRace() {
                 {revealStep >= 3 && (
                   <div className="mt-3 max-w-xl space-y-3">
                     <p className="rounded-lg border-2 border-rose-500 bg-rose-950/90 px-3 py-2 text-base font-black uppercase leading-snug text-amber-300 shadow-[0_0_25px_rgba(244,63,94,0.75)] sm:text-2xl">
-                      LE FISQUÉ TE RATTRAPE TOUJOURS.
+                      LE FISQUE TE RATTRAPE TOUJOURS.
                     </p>
 
                     {receipt && (
