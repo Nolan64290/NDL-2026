@@ -83,7 +83,7 @@ function containsDirectText(element: HTMLElement): boolean {
   );
 }
 
-function getScreenBrickTextFontSize(brick: ScreenBrick): number {
+function getScreenBrickTextFontSize(brick: Extract<ScreenBrick, { content: string }>): number {
   const availableWidth = Math.max(1, brick.width - 14);
   const availableHeight = Math.max(1, brick.height - 6);
   const characterCount = Math.max(1, brick.content.length);
