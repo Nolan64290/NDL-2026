@@ -2,9 +2,11 @@
 
 import Image from "next/image";
 import { usePathname } from "next/navigation";
+import { createPortal } from "react-dom";
 import { useCallback, useEffect, useRef, useState } from "react";
 import museumData from "../musee_data.json";
 import styles from "../mascotte-duo.module.css";
+import { playSpeechSound } from "../speech-sound";
 
 const PREFERENCES_KEY = "ndl-musee-mascottes-v1";
 const TWIN_IMAGE_PATH = "/mascots/pauliakov-2.png";
@@ -29,6 +31,27 @@ type MascotPreferences = {
   level: IntrusionLevel;
   visible: boolean;
 };
+type ClippyPopup = {
+  id: number;
+  message: string;
+  x: number;
+  y: number;
+};
+
+const clippyMessages = [
+  "J'ai mis mon sandwich en vitrine. Le Gardien demande un prêt.",
+  "Le T-Max ne démarre pas avec mon café. Pourtant, je lui ai parlé poliment.",
+  "Le Pancréas artificiel a-t-il un bouton pour commander des frites ?",
+  "J'ai demandé au Casino 2.0 de doubler mes chaussettes. Il a refusé.",
+  "J'ai classé mes idées par ordre alphabétique. La première s'appelle « Aïe ».",
+  "Le musée m'a demandé de ne pas toucher. J'ai touché l'air à côté.",
+  "Je voulais faire une sieste dans une vitrine, mais j'ai oublié mon oreiller.",
+  "Si je tourne très vite, est-ce que je deviens une machine à remonter le goûter ?",
+  "J'ai essayé de scanner mon goûter pour l'ajouter aux archives.",
+  "Mon plan pour sauver le monde tient sur un post-it. Il s'est envolé.",
+  "J'ai demandé une carte du musée au mur. Il m'a indiqué une porte.",
+  "Je collectionne les cailloux qui ressemblent à des patates.",
+];
 
 const levelLabels: Record<IntrusionLevel, string> = {
   0: "Silencieux",
@@ -40,18 +63,27 @@ const levelLabels: Record<IntrusionLevel, string> = {
 const idleDialogues: DialogueLine[][] = [
   [
     { speaker: GUIDE_SPEAKER, text: "Le Pancréas artificiel est une projection de 2028." },
-    { speaker: TWIN_SPEAKER, text: "Ça se branche sur une prise ou dans une purée ?" },
-    { speaker: GUIDE_SPEAKER, text: "Ni l'un ni l'autre. C'est une fiction du musée, suis un peu." },
+    { speaker: TWIN_SPEAKER, text: "En 2028, je pourrai commander une purée avec option pancréas ?" },
+    { speaker: GUIDE_SPEAKER, text: "Ce n'est pas un menu." },
+    { speaker: TWIN_SPEAKER, text: "Dommage, j'avais déjà mis la table pour mon estomac." },
   ],
   [
     { speaker: GUIDE_SPEAKER, text: "Le T-Max est une œuvre d'archive datée de 2006." },
-    { speaker: TWIN_SPEAKER, text: "Je croyais que c'était ton nouveau surnom." },
-    { speaker: GUIDE_SPEAKER, text: "Très drôle. Ouvre le guide pour lire sa fiche." },
+    { speaker: TWIN_SPEAKER, text: "J'ai essayé de le démarrer avec un café, il manque une pédale." },
+    { speaker: GUIDE_SPEAKER, text: "C'est une œuvre, pas une trottinette." },
+    { speaker: TWIN_SPEAKER, text: "Ça explique pourquoi mon casque ne rentrait pas." },
   ],
   [
     { speaker: GUIDE_SPEAKER, text: "Le Casino 2.0 est une projection pour 2032." },
-    { speaker: TWIN_SPEAKER, text: "On peut y gagner une machine à remonter le temps ?" },
-    { speaker: GUIDE_SPEAKER, text: "C'est fictif. Le Gardien peut t'expliquer l'œuvre." },
+    { speaker: TWIN_SPEAKER, text: "J'ai parié mon sandwich contre une machine à remonter le temps." },
+    { speaker: GUIDE_SPEAKER, text: "Tu n'as pas de sandwich." },
+    { speaker: TWIN_SPEAKER, text: "C'est pour ça que j'ai perdu. Je le savais." },
+  ],
+  [
+    { speaker: GUIDE_SPEAKER, text: "Les archives du musée s'arrêtent en 2046." },
+    { speaker: TWIN_SPEAKER, text: "Et après, elles vont où ? À la retraite ?" },
+    { speaker: GUIDE_SPEAKER, text: "Les archives ne prennent pas leur retraite." },
+    { speaker: TWIN_SPEAKER, text: "Alors elles peuvent garder mes chaussettes ?" },
   ],
 ];
 
@@ -73,6 +105,47 @@ function parsePreferences(value: unknown): MascotPreferences | null {
   }
 
   return { level: value.level, visible: value.visible };
+}
+
+function getUniqueClippyMessage(usedMessages: string[], preferredMessage?: string) {
+  if (preferredMessage && !usedMessages.includes(preferredMessage)) return preferredMessage;
+
+  const availableMessages = clippyMessages.filter(
+    (message) => !usedMessages.includes(message),
+  );
+  const randomIndex = Math.floor(Math.random() * availableMessages.length);
+  return availableMessages[randomIndex] ?? "J'ai perdu le fil. Il était pourtant juste là.";
+}
+
+function getRandomPopupPosition(existingPopups: ClippyPopup[] = []) {
+  const viewportWidth = window.innerWidth;
+  const viewportHeight = window.innerHeight;
+  const estimatedWidth = Math.min(512, Math.max(0, viewportWidth - 24));
+  const estimatedHeight = Math.min(240, Math.max(0, viewportHeight * 0.42));
+  const minX = Math.min(estimatedWidth / 2 + 12, viewportWidth / 2);
+  const minY = Math.min(estimatedHeight / 2 + 12, viewportHeight / 2);
+  let bestPosition = { x: viewportWidth / 2, y: viewportHeight / 2 };
+  let leastOverlap = Number.POSITIVE_INFINITY;
+
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    const position = {
+      x: Math.round(minX + Math.random() * Math.max(0, viewportWidth - minX * 2)),
+      y: Math.round(minY + Math.random() * Math.max(0, viewportHeight - minY * 2)),
+    };
+    const overlap = existingPopups.reduce((total, popup) => {
+      const overlapX = Math.max(0, estimatedWidth + 12 - Math.abs(position.x - popup.x));
+      const overlapY = Math.max(0, estimatedHeight + 12 - Math.abs(position.y - popup.y));
+      return total + overlapX * overlapY;
+    }, 0);
+
+    if (overlap < leastOverlap) {
+      bestPosition = position;
+      leastOverlap = overlap;
+    }
+    if (overlap === 0) break;
+  }
+
+  return bestPosition;
 }
 
 function getNavigationDialogue(pathname: string): DialogueLine[] {
@@ -125,23 +198,81 @@ export function MascotteDuo({
   const [mascotsVisible, setMascotsVisible] = useState(true);
   const [preferencesLoaded, setPreferencesLoaded] = useState(false);
   const [preferenceStatus, setPreferenceStatus] = useState("");
+  const [portalRoot, setPortalRoot] = useState<HTMLElement | null>(null);
   const [dialogue, setDialogue] = useState<DialogueLine[] | null>(null);
   const [dialogueVisible, setDialogueVisible] = useState(false);
   const [dialogueTurn, setDialogueTurn] = useState(0);
   const [dialogueRun, setDialogueRun] = useState(0);
+  const [clippyPopups, setClippyPopups] = useState<ClippyPopup[]>([]);
+  const [clippySpawnLimitReached, setClippySpawnLimitReached] = useState(false);
   const [showFeaturedShortcut, setShowFeaturedShortcut] = useState(false);
   const [twinImageLoaded, setTwinImageLoaded] = useState(false);
   const [twinImageUnavailable, setTwinImageUnavailable] = useState(false);
+  const [twinReacting, setTwinReacting] = useState(false);
   const previousPath = useRef(pathname);
   const previousOfflineMode = useRef(offlineMode);
   const dialogueIndex = useRef(0);
+  const clippyPopupIndex = useRef(0);
 
-  const showDialogue = useCallback((lines: DialogueLine[], showFeatured = false) => {
-    setDialogue(lines);
-    setDialogueTurn(0);
-    setDialogueVisible(true);
-    setShowFeaturedShortcut(showFeatured);
-    setDialogueRun((run) => run + 1);
+  const createClippyPopup = useCallback(
+    (
+      usedMessages: string[],
+      preferredMessage?: string,
+      existingPopups: ClippyPopup[] = [],
+    ) => {
+      const position = getRandomPopupPosition(existingPopups);
+      clippyPopupIndex.current += 1;
+      return {
+        id: clippyPopupIndex.current,
+        message: getUniqueClippyMessage(usedMessages, preferredMessage),
+        ...position,
+      };
+    },
+    [],
+  );
+
+  const showDialogue = useCallback(
+    (lines: DialogueLine[], showFeatured = false) => {
+      playSpeechSound();
+      const displayedLines =
+        intrusionLevel === 3
+          ? lines.filter((line) => line.speaker === TWIN_SPEAKER)
+          : lines;
+      const nextDialogue =
+        displayedLines.length > 0
+          ? displayedLines
+          : [{ speaker: TWIN_SPEAKER, text: "Je prends le relais, mais j'ai oublié pourquoi." }];
+      setDialogue(nextDialogue);
+      setDialogueTurn(0);
+      setDialogueVisible(true);
+      setShowFeaturedShortcut(showFeatured);
+      setDialogueRun((run) => run + 1);
+
+      if (intrusionLevel === 3) {
+        const usedMessages: string[] = [];
+        const nextPopups =
+          clippyPopups.length === 0
+            ? [createClippyPopup(usedMessages, nextDialogue[0]?.text)]
+            : clippyPopups.map((popup, index) => {
+                const message = getUniqueClippyMessage(
+                  usedMessages,
+                  nextDialogue[index]?.text,
+                );
+                usedMessages.push(message);
+                return { ...popup, message };
+              });
+        setClippyPopups(nextPopups);
+        if (clippyPopups.length === 0) setClippySpawnLimitReached(false);
+      } else {
+        setClippyPopups([]);
+        setClippySpawnLimitReached(false);
+      }
+    },
+    [clippyPopups, createClippyPopup, intrusionLevel],
+  );
+
+  useEffect(() => {
+    setPortalRoot(document.body);
   }, []);
 
   useEffect(() => {
@@ -189,6 +320,13 @@ export function MascotteDuo({
   }, [intrusionLevel, mascotsVisible, preferencesLoaded]);
 
   useEffect(() => {
+    if (!twinReacting) return;
+
+    const timeoutId = window.setTimeout(() => setTwinReacting(false), 3000);
+    return () => window.clearTimeout(timeoutId);
+  }, [twinReacting]);
+
+  useEffect(() => {
     if (preferencesLoaded) onVisibilityChange(mascotsVisible);
   }, [mascotsVisible, onVisibilityChange, preferencesLoaded]);
 
@@ -199,7 +337,7 @@ export function MascotteDuo({
 
     let timeoutId: number;
     const delay =
-      intrusionLevel === 3 ? 10000 : intrusionLevel === 2 ? 20000 : 30000;
+      intrusionLevel === 3 ? 2000 : intrusionLevel === 2 ? 5000 : 8000;
 
     const announceIdle = () => {
       const nextDialogue = idleDialogues[dialogueIndex.current % idleDialogues.length];
@@ -298,11 +436,68 @@ export function MascotteDuo({
     dialogueIndex.current += 1;
   }
 
+  function reactToTwin() {
+    setTwinReacting(true);
+    showDialogue([
+      {
+        speaker: TWIN_SPEAKER,
+        text: "OUCHH ! Tu m'as fait mal ! Je vais porter plainte auprès du musée !",
+      },
+    ]);
+  }
+
+  function closeDialoguePopup(popupId: number | null) {
+    if (popupId === null || clippySpawnLimitReached) {
+      if (popupId !== null) {
+        setClippyPopups((current) => current.filter((popup) => popup.id !== popupId));
+      } else {
+        setClippyPopups([]);
+      }
+      if (popupId === null || clippyPopups.length <= 1) {
+        setDialogueVisible(false);
+        setShowFeaturedShortcut(false);
+      }
+      return;
+    }
+
+    const remaining = clippyPopups.filter((popup) => popup.id !== popupId);
+    const usedMessages = remaining.map((popup) => popup.message);
+    const newPopups: ClippyPopup[] = [];
+    const availableSlots = Math.max(0, 8 - remaining.length);
+    const popupsToOpen = Math.min(2, availableSlots);
+
+    for (let index = 0; index < popupsToOpen; index += 1) {
+      const popup = createClippyPopup(usedMessages, undefined, [...remaining, ...newPopups]);
+      usedMessages.push(popup.message);
+      newPopups.push(popup);
+    }
+
+    const nextPopups = [...remaining, ...newPopups];
+    if (newPopups.length > 0) playSpeechSound(newPopups.length);
+    setClippyPopups(nextPopups);
+    if (nextPopups.length >= 8) setClippySpawnLimitReached(true);
+    if (nextPopups.length === 0) {
+      setDialogueVisible(false);
+      setShowFeaturedShortcut(false);
+    }
+  }
+
+  function openGuideFromDialogue() {
+    setDialogueVisible(false);
+    setClippyPopups([]);
+    setShowFeaturedShortcut(false);
+    onOpenCopilot();
+  }
+
   function updateIntrusionLevel(value: string) {
     const nextLevel = Number(value);
     if (!isIntrusionLevel(nextLevel)) return;
     setPreferenceStatus("");
     setIntrusionLevel(nextLevel);
+    if (nextLevel !== 3) {
+      setClippyPopups([]);
+      setClippySpawnLimitReached(false);
+    }
     if (nextLevel === 0) {
       setDialogueVisible(false);
       setShowFeaturedShortcut(false);
@@ -313,19 +508,147 @@ export function MascotteDuo({
     setPreferenceStatus("");
     setMascotsVisible((visible) => !visible);
     setDialogueVisible(false);
+    setClippyPopups([]);
+    setClippySpawnLimitReached(false);
     setShowFeaturedShortcut(false);
   }
+
+  const canShowDialogue =
+    mascotsVisible && (!copilotOpen || twinReacting) && dialogueVisible && dialogue;
+
+  function renderDialogueBubble(popup: ClippyPopup | null, clippy = false, index = 0) {
+    const currentLine = dialogue?.[dialogueTurn];
+    const popupId = popup?.id ?? null;
+    const statusAttributes =
+      !clippy || index === 0
+        ? { role: "status" as const, "aria-live": "polite" as const, "aria-atomic": true }
+        : {};
+
+    return (
+      <div
+        className={`${styles.dialogueBubble} ${clippy ? styles.dialogueBubbleClippy : ""}`}
+        key={popupId ?? "local"}
+        style={
+          clippy && popup
+            ? {
+                left: `${popup.x}px`,
+                top: `${popup.y}px`,
+                zIndex: 1001 + index,
+              }
+            : undefined
+        }
+      >
+        <button
+          className={styles.closeDialogue}
+          type="button"
+          onClick={() => closeDialoguePopup(popupId)}
+          aria-label={`Fermer le dialogue${clippy ? ` ${index + 1}` : ""}`}
+        >
+          ×
+        </button>
+        {clippy && (
+          <p className={styles.clippyHeading}>
+            Hé, toi ! Tu m&apos;écoutes ? (Mode Clippy activé)
+          </p>
+        )}
+        {clippy ? (
+          <div className={styles.clippySpeaker}>
+            <Image
+              className={styles.clippySpeakerImage}
+              src={TWIN_IMAGE_PATH}
+              alt="Pau'liakov-2, la mascotte qui parle"
+              width={128}
+              height={128}
+            />
+            <div className={styles.clippyMessage} {...statusAttributes}>
+              {popup?.message && (
+                <p className={styles.dialogueMessage}>
+                  <strong>{TWIN_SPEAKER} :</strong> {popup.message}
+                </p>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div {...statusAttributes}>
+            {currentLine && (
+              <p
+                className={`${styles.dialogueMessage} ${
+                  dialogueTurn % 2 === 0 ? styles.firstBrother : styles.secondBrother
+                }`}
+                key={`${currentLine.speaker}-${currentLine.text}`}
+              >
+                <strong>{currentLine.speaker} :</strong> {currentLine.text}
+              </p>
+            )}
+          </div>
+        )}
+        {showFeaturedShortcut && (
+          <div className={styles.featuredWorks}>
+            <p>Les œuvres phares restent consultables :</p>
+            <ul>
+              {featuredWorks.map((work) => (
+                <li key={work.nom}>
+                  {work.nom} · {work.annee}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {(!clippy || index === 0) && (
+          <button
+            className={styles.openGuide}
+            type="button"
+            onClick={openGuideFromDialogue}
+            aria-label={
+              showFeaturedShortcut
+                ? "Ouvrir le guide et consulter les œuvres phares hors ligne"
+                : "Ouvrir le copilote et poser une question"
+            }
+          >
+            {showFeaturedShortcut ? "Voir les œuvres phares" : "Ouvrir le copilote"}
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  const dialogueBubble = canShowDialogue && intrusionLevel !== 3
+    ? renderDialogueBubble(null)
+    : null;
+
+  const clippyDialogue =
+    canShowDialogue && intrusionLevel === 3 && portalRoot
+      ? createPortal(
+          <div
+            className={styles.clippyPopupLayer}
+            role="group"
+            aria-label="Fenêtres de dialogue du mode Clippy"
+          >
+            {clippyPopups.map((popup, index) =>
+              renderDialogueBubble(popup, true, index),
+            )}
+          </div>,
+          portalRoot,
+        )
+      : null;
 
   return (
     <aside className={styles.duoWidget} aria-label="Mascottes des frères Pau'liakov">
       {mascotsVisible && (
-        <div className={styles.mascotPair}>
+        <button
+          className={`${styles.mascotPair} ${
+            twinReacting ? styles.mascotPairReacting : ""
+          }`}
+          type="button"
+          onClick={reactToTwin}
+          aria-label="Cliquer sur Pau'liakov-2 pour le faire réagir"
+        >
           <div className={styles.twinMascot}>
             {!twinImageUnavailable && (
               <Image
                 className={styles.twinImage}
                 src={TWIN_IMAGE_PATH}
-                alt="Pau'liakov, le frère jumeau"
+                alt=""
                 width={2048}
                 height={2048}
                 onLoad={() => setTwinImageLoaded(true)}
@@ -347,58 +670,11 @@ export function MascotteDuo({
               </span>
             )}
           </div>
-        </div>
+        </button>
       )}
 
-      {mascotsVisible && !copilotOpen && dialogueVisible && dialogue && (
-        <div className={styles.dialogueBubble}>
-          <button
-            className={styles.closeDialogue}
-            type="button"
-            onClick={() => setDialogueVisible(false)}
-            aria-label="Fermer le dialogue des frères"
-          >
-            ×
-          </button>
-          <div role="status" aria-live="polite" aria-atomic="true">
-            {dialogue[dialogueTurn] && (
-              <p
-                className={`${styles.dialogueMessage} ${
-                  dialogueTurn % 2 === 0 ? styles.firstBrother : styles.secondBrother
-                }`}
-                key={`${dialogue[dialogueTurn].speaker}-${dialogue[dialogueTurn].text}`}
-              >
-                <strong>{dialogue[dialogueTurn].speaker} :</strong>{" "}
-                {dialogue[dialogueTurn].text}
-              </p>
-            )}
-          </div>
-          {showFeaturedShortcut && (
-            <div className={styles.featuredWorks}>
-              <p>Les œuvres phares restent consultables :</p>
-              <ul>
-                {featuredWorks.map((work) => (
-                  <li key={work.nom}>
-                    {work.nom} · {work.annee}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          <button
-            className={styles.openGuide}
-            type="button"
-            onClick={onOpenCopilot}
-            aria-label={
-              showFeaturedShortcut
-                ? "Ouvrir le guide et consulter les œuvres phares hors ligne"
-                : "Ouvrir le copilote et poser une question"
-            }
-          >
-            {showFeaturedShortcut ? "Voir les œuvres phares" : "Ouvrir le copilote"}
-          </button>
-        </div>
-      )}
+      {dialogueBubble}
+      {clippyDialogue}
 
       <div className={styles.controls}>
         {mascotsVisible && !copilotOpen && (
@@ -439,8 +715,9 @@ export function MascotteDuo({
               </select>
             </label>
             <p id="mascot-intrusion-help">
-              Niveau 1 : après 30 s. Niveau 2 : après 20 s. Niveau 3 : après 10 s,
-              puis rappels répétés. Le niveau 0 désactive les bulles automatiques.
+              Niveau 1 : après 8 s. Niveau 2 : après 5 s. Niveau 3 : après 2 s,
+              avec des dialogues à des endroits aléatoires et des rappels répétés. Le
+              niveau 0 désactive les bulles automatiques.
             </p>
             <p>Les échanges des deux frères sont générés localement, sans appel IA.</p>
             {preferenceStatus && (

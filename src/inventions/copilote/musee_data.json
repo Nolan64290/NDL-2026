@@ -4,34 +4,40 @@
       "nom": "Inventions ancienne (2006-2026)",
       "oeuvres": [
         {
-          "nom": "T-Max",
-          "annee": 2006,
+          "nom": "T-Max Deuxieme génération",
+          "annee": 2008,
           "salle": "Inventions ancienne (2006-2026)",
-          "description": "Maxi-scooter qui conjugue confort de route et mobilité urbaine, témoin d'une époque fascinée par les machines puissantes."
+          "description": "Débarqué en 2008, ce Yamaha TMAX de deuxième génération, qui se met « en Y »,  a troqué son vieux cadre en acier pour un châssis en aluminium et des freins empruntés à une vraie moto sportive. Avec son look agressif et son confort de canapé, il est rapidement devenu le roi incontesté du bitume et des quartiers. Aujourd'hui, il reste la légende absolue des maxi-scooters, souvent équipé d'un pot qui fait trembler les murs à chaque démarrage."
         },
         {
           "nom": "Écouteurs sans fil",
           "annee": 2016,
           "salle": "Inventions ancienne (2006-2026)",
-          "description": "Petits compagnons sans fil qui libèrent l'écoute des câbles et popularisent l'audio nomade."
+          "description": "Sortis par Apple en décembre 2016, ces tout premiers AirPods ont au départ fait rire tout le monde avec leur look de têtes de brosse à dents électriques sans fil. Pourtant, ils ont vite mis fin à la galère des câbles qui s'emmêlent au fond de la poche et sont devenus l'accessoire indispensable de toute une génération. Aujourd'hui exposés derrière cette vitre, ils restent le symbole du moment où on a tous commencé à avoir l'air de se parler tout seuls dans la rue."
         },
         {
           "nom": "Coca Zéro",
-          "annee": 2006,
+          "annee": 2007,
           "salle": "Inventions ancienne (2006-2026)",
-          "description": "Canette emblématique du sans-sucre, reflet des stratégies de marque et de l'évolution des goûts de consommation."
+          "description": "Débarqué en France en janvier 2007 avec son étiquette noire, ce Coca-Cola Zéro a promis le miracle absolu : le vrai goût du cola classique, mais sans la moindre trace de sucre. Il est vite devenu le compagnon officiel des menus fast-food pour tous ceux qui voulaient se donner bonne conscience ou éviter les pics de sucre dans le sang. Il est toujours aujourd’hui l'illusion parfaite de la boisson plaisir, même si la science rappelle qu'il ne remplace pas un bon verre d'eau pour ménager son organisme."
         },
         {
           "nom": "Mardi poulet KFC",
-          "annee": 2020,
+          "annee": 2016,
           "salle": "Inventions ancienne (2006-2026)",
-          "description": "Rituel hebdomadaire de restauration rapide où calendrier, poulet frit et culture populaire se rencontrent."
+          "description": "Lancé en France en 2016 sous la barre des 7 euros, ce légendaire Tuesday Deal a réussi l'exploit de faire aimer le pire jour de la semaine à des millions d'amateurs de poulet frit. Avec son bucket rempli à ras bord de Tenders croustillants ou de Hot Wings épicées à prix cassé, il a provoqué des files d'attente interminables et ruiné des milliers de bonnes résolutions alimentaires chaque mardi soir. Aujourd'hui, bien que son prix ait augmenté de 2€, il reste le bon plan ultime lors des grèves du Crous."
         },
         {
           "nom": "Compte offshore",
-          "annee": 2012,
+          "annee": 2010,
           "salle": "Inventions ancienne (2006-2026)",
-          "description": "Dossier symbolique sur les comptes extraterritoriaux, entre mobilité des capitaux et enjeux de transparence financière."
+          "description": "Popularisée auprès du grand public à travers les grands scandales financiers des années 2010 comme les Panama Papers, la création de comptes offshore est devenue l'emblème des montages financiers opaques. Souvent utilisée pour tenter d'échapper aux impôts en plaçant son argent dans des paradis fiscaux, cette pratique a longtemps alimenté les fantasmes sur les secrets des grandes fortunes et les valises de billets sous les cocotiers. Aujourd'hui exposée dans ce musée, elle reste le symbole d'une époque où certains pensaient pouvoir cacher leur patrimoine loin du regard du fisc, avant que la coopération internationale et l'échange automatique d'informations ne viennent serrer la vis."
+        },
+        {
+          "nom": "Mc First",
+          "annee": 2015,
+          "salle": "Inventions ancienne (2006-2026)",
+          "description": "Débarqué chez McDo le 3 mars 2015, ce légendaire menu McFirst est la pièce maîtresse de tous ceux qui voulaient manger vite sans vider leur compte en banque. Avec son burger au choix, ses frites et sa boisson pour moins de 5 euros à l'époque, il a littéralement sauvé la mise à des millions d'étudiants en fin de mois. Aujourd'hui exposé derrière cette vitre, il reste un grand classique de la culture fast-food et le meilleur ami des petits budgets."
         }
       ]
     },
@@ -42,25 +48,31 @@
           "nom": "Pancréas artificiel",
           "annee": 2028,
           "salle": "Innovations du futur (2026-2046)",
-          "description": "Prototype spéculatif d'un dispositif visant à assister la régulation de la glycémie, dont la valeur dépendrait d'essais cliniques et d'un encadrement médical."
+          "description": "Attendu pour 2028, ce pancréas artificiel de nouvelle génération va littéralement changer la donne pour des millions de personnes en prenant le relais d'un organe défaillant en toute autonomie. Équipé de capteurs ultra-précis et d'algorithmes intelligents, ce bijou de technologie régulera la glycémie en temps réel sans que le patient ait besoin de surveiller chaque bouchée ou de calculer ses doses d'insuline. Bientôt exposé dans les plus grands musées de la science, il restera le symbole du moment où la médecine aura enfin réussi à transformer une contrainte quotidienne lourde en un simple souvenir."
         },
         {
           "nom": "Puff quantique",
           "annee": 2029,
           "salle": "Innovations du futur (2026-2046)",
-          "description": "Gadget fictif qui détourne le vocabulaire de la physique quantique pour interroger les promesses marketing, les dépendances et les enjeux de santé."
+          "description": "Elle sortira en 2029, cette légendaire Puff Quantique va complètement ringardiser les anciennes cigarettes électroniques jetables grâce à son mini-réacteur interne capable de générer sa propre énergie à chaque bouffée. Véritable couteau suisse futuriste, elle permettra non seulement de recharger son téléphone en mode batterie externe, mais aussi de booster la concentration tout en analysant l'air expiré pour repérer les signes précoces d'un cancer des poumons. Elle est le futur symbole délirant d'une époque qui rêve de transformer un simple gadget de poche en concentré de science-fiction médicale et énergétique."
         },
         {
           "nom": "Casino 2.0",
           "annee": 2032,
           "salle": "Innovations du futur (2026-2046)",
-          "description": "Salle de jeu immersive imaginée pour questionner les probabilités, la dépendance et la responsabilité des plateformes."
+          "description": "Imaginé comme un temple de la dopamine pour les jeunes de 15 à 25 ans, ce Casino 2.0 fusionnera l'univers des jeux d'argent avec les codes ultra-rapides des réseaux sociaux. Au lieu des vieux rouleaux mécaniques, ses machines à sous feront défiler des flux vidéo façon TikTok à une vitesse folle, entourées de bornes de paris immersives et de stimulations sonores et visuelles permanentes. Il s’intègre parfaitement dans une époque où l'industrie du divertissement cherche à capturer l'attention et le porte-monnaie des jeunes générations par tous les moyens possibles."
         },
         {
           "nom": "Désassembleur atomique",
-          "annee": 2040,
+          "annee": 2041,
           "salle": "Innovations du futur (2026-2046)",
-          "description": "Machine conceptuelle de science-fiction qui invite à réfléchir aux limites, aux risques et à l'encadrement des technologies à l'échelle de la matière."
+          "description": "Conçu pour les explorateurs perdus en milieu hostile, ce légendaire Désassembleur Atomique reléguera définitivement les pioches, les haches et les outils classiques au rang d'antiquités préhistoriques. Alimenté par une cellule énergétique haute capacité, ce bijou de technologie décomposera la roche, les métaux et n'importe quel matériau en une fraction de seconde à l'aide d'un simple faisceau moléculaire. Aujourd'hui exposé derrière cette vitre, il est le rêve absolu de tout explorateur et scientifique, ou simple fan de jeux vidéo."
+        },
+        {
+          "nom": "Chaussure qui courent vite",
+          "annee": 2039,
+          "salle": "Innovations du futur (2026-2046)",
+          "description": "Attendues pour 2039, ces improbables Crocs de vitesse vont littéralement humilier toutes les baskets de course traditionnelles malgré leur look en plastique troué de plagiste en vacances. Équipées de micro-propulseurs intégrés dans la semelle et de la légendaire bride arrière rabattue en mode « sport », elles permettront de sprinter à plus de 50 km/h sans même transpirer des pieds. Bientôt exposées dans les plus grands musées du futur, elles resteront la preuve absolue que la performance athlétique ultime n'a strictement rien à voir avec le style."
         }
       ]
     }

@@ -7,6 +7,7 @@ import museumData from "../musee_data.json";
 import styles from "../styles.module.css";
 import { CopilotGrimoire } from "./copilot-grimoire";
 import { MascotteDuo } from "./MascotteDuo";
+import { playSpeechSound } from "../speech-sound";
 
 const OFFLINE_REPLY =
   "Le gardien est en pause archives (mode hors-ligne activé). Voici 3 œuvres phares à découvrir :";
@@ -38,7 +39,13 @@ export function CopilotWidget() {
       inputRef.current?.focus();
       return;
     }
+    playSpeechSound();
     setIsOpen(true);
+  }
+
+  function toggleCopilot() {
+    if (!isOpen) playSpeechSound();
+    setIsOpen((open) => !open);
   }
 
   const handleMascotVisibilityChange = useCallback((visible: boolean) => {
@@ -108,6 +115,7 @@ export function CopilotWidget() {
       }
 
       setReply(data.reply.trim());
+      playSpeechSound();
       setQuestion("");
     } catch (error) {
       if (didTimeout) {
@@ -116,6 +124,7 @@ export function CopilotWidget() {
         console.warn("Chat request failed; showing offline museum highlights.", error);
       }
       setReply(OFFLINE_REPLY);
+      playSpeechSound();
       setOfflineMode(true);
     } finally {
       window.clearTimeout(timeoutId);
@@ -201,7 +210,7 @@ export function CopilotWidget() {
               className={`${styles.characterButton} ${isOpen ? styles.characterButtonOpen : ""}`}
               type="button"
               ref={toggleRef}
-              onClick={() => setIsOpen((open) => !open)}
+              onClick={toggleCopilot}
               aria-expanded={isOpen}
               aria-controls="copilot-panel"
               aria-haspopup="dialog"
