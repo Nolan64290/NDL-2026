@@ -241,14 +241,17 @@ export function CopilotWidget() {
                 isOpen || selectedWork ? "Fermer le dialogue du Gardien" : "Ouvrir le dialogue du Gardien"
               }
             >
-              <Image
-                className={styles.characterImage}
-                src="/mascots/pauliakov-1.png"
-                alt=""
-                width={2048}
-                height={2048}
-                priority
-              />
+              {(["corps", "tete"] as const).map((part) => (
+                <Image
+                  key={part}
+                  className={part === "tete" ? styles.characterHead : styles.characterImage}
+                  src={`/mascots/perso-cheveux-noirs-${part}.webp`}
+                  alt=""
+                  width={512}
+                  height={512}
+                  priority
+                />
+              ))}
             </button>
           )}
         </aside>

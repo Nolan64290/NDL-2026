@@ -51,6 +51,8 @@ canvas{display:block;width:100%;height:auto}
 .exhibit.on-floor::before,.exhibit.on-floor::after{content:"";position:absolute;pointer-events:none;z-index:-1}
 .exhibit.on-floor::before{left:6%;top:81%;width:92%;height:19%;transform:rotate(-14deg);background:radial-gradient(ellipse,#281c17a8 0%,#281c1760 42%,transparent 73%)}
 .exhibit.on-floor::after{inset:0 -1% -4%;background:radial-gradient(ellipse 11% 3% at 18% 95%,#211815bc,transparent),radial-gradient(ellipse 10% 3% at 82% 79%,#211815ad,transparent)}
+.exhibit.floor-model::before{left:10%;top:91%;width:80%;height:12%;transform:none}
+.exhibit.floor-model::after{display:none}
 .exhibit.on-floor img{position:relative;width:100%;height:100%;max-height:none;filter:none}
 .map-point:hover{outline:2px solid #fff0c2}
 .map-point[aria-current="location"]{cursor:default}
@@ -133,8 +135,8 @@ const stations = {
   rotonde: {label:'Rotonde', x:275, y:128, exits:['centre']}
 };
 const exhibits = [
-  {"x":275,"y":75,"title":"TMAX","image":"objets/Tmax.webp","onFloor":true,"size":46,"description":"Le maxi-scooter rouge occupe le centre de la rotonde. Son carénage anguleux et ses deux roues se découpent de profil."},
-  {"x":152,"y":158,"title":"AirPods","image":"objets/airpods.webp","size":13,"description":"Deux écouteurs blancs accompagnent leur boîtier de recharge ouvert."},
+  {"x":275,"y":75,"title":"TMAX","viewer":"/galerie/tmax","model":"tmax-3d.glb","image":"objets/Tmax.webp","onFloor":true,"size":46,"description":"Le maxi-scooter rouge occupe le centre de la rotonde. Son carénage anguleux et ses deux roues se découpent de profil."},
+  {"x":152,"y":158,"title":"AirPods","viewer":"/galerie/airpods","model":"airpods-3d-voxel.glb","image":"objets/airpods.webp","size":13,"description":"Deux écouteurs blancs accompagnent leur boîtier de recharge ouvert."},
   {"x":113,"y":194,"title":"Machine à sous","viewer":"/galerie/casino20","model":"machine_a_sous_3d.glb","image":"objets/casino20.webp","size":20,"description":"Trois symboles identiques apparaissent sur les rouleaux de cette borne à levier."},
   {"x":113,"y":220,"title":"Sabots de course","viewer":"/galerie/chaussure","model":"chaussure-mcqueen-3d.glb","image":"objets/chaussure.webp","size":18,"description":"Ces sabots rouges portent des yeux, un éclair et le numéro 95."},
   {"x":113,"y":246,"title":"Désassembleur","viewer":"/galerie/desassembleur","model":"desassembleur-3d.glb","image":"objets/desassembleur.webp","size":21,"description":"Un outil imaginaire dont le noyau turquoise contraste avec les pinces orange."},
@@ -143,7 +145,7 @@ const exhibits = [
   {"x":437,"y":194,"title":"Plateau KFC","viewer":"/galerie/kfc","model":"kfc-3d.glb","image":"objets/kfc.webp","size":18,"description":"Un seau de poulet et sa sauce sont présentés sur un plateau."},
   {"x":437,"y":220,"title":"Menu McFirst","viewer":"/galerie/mcfirst","model":"mcfirst-3d.glb","image":"objets/mcfirst.webp","size":20,"description":"Le plateau réunit un burger, des frites et une boisson."},
   {"x":437,"y":246,"title":"Pancréas","viewer":"/galerie/pancreas","model":"pancreas-3d.glb","image":"objets/pancreas.webp","size":16,"description":"Une illustration du pancréas aux contours orangés et aux détails bleus."},
-  {"x":398,"y":282,"title":"Puff","image":"objets/puff.webp","size":13,"description":"Un petit appareil violet avec un embout sombre et un motif turquoise."}
+  {"x":398,"y":282,"title":"Puff","viewer":"/galerie/puff","model":"puff_3d.glb","image":"objets/puff.webp","size":13,"description":"Un petit appareil violet avec un embout sombre et un motif turquoise."}
 ];
 
 // Les deux ailes sont des rectangles de 96 par 150. Les passages font 60 de large.
@@ -208,9 +210,10 @@ function focusCamera(){
   const dx=exhibit.x-station.x,dy=exhibit.y-station.y;
   const angle=Math.abs(dx)>Math.abs(dy) ? Math.atan2(0,dx) : Math.atan2(dy,0);
   const forwardX=Math.cos(angle),forwardY=Math.sin(angle);
-  const depth=Math.max(19,28*room.clientHeight/Math.max(1,room.clientWidth));
+  const aspect=room.clientHeight/Math.max(1,room.clientWidth);
+  const depth=exhibit.onFloor ? Math.max(32,55*aspect) : Math.max(19,28*aspect);
   // Garder le centre du plateau aux trois quarts de la hauteur, même en portrait.
-  const targetDip=.46+.68*(33-.895*24)/depth-.75;
+  const targetDip=exhibit.onFloor ? .46+.68*33/(depth+7)-.84 : .46+.68*(33-.895*24)/depth-.75;
   const lateral=depth*.23/.44; // Le plateau se projette à 27 % de la largeur.
   const targetX=exhibit.x-depth*forwardX-lateral*forwardY;
   const targetY=exhibit.y-depth*forwardY+lateral*forwardX;
@@ -890,7 +893,7 @@ function render() {
     if(focusedExhibit){
       button.disabled=true;
       if(exhibit!==focusedExhibit)button.style.opacity=1-focusProgress;
-    }else if(onPedestal && !nearby){
+    }else if((onPedestal || featured) && !nearby){
       button.disabled=true;
       button.style.cursor='default';
     }
@@ -921,12 +924,14 @@ function render() {
     const artCanvas=button.querySelector('canvas');
     if(exhibit.viewer && !unavailableModels.has(exhibit)){
       const frame=frameFor(exhibit);
-      const side=span*1.14, scale=side/384;
+      const side=featured ? span : span*1.14, scale=side/384;
+      const baseY=featured ? horizon+33*vertical/(depth+7) : footY-.895*standHeight;
+      if(featured){button.style.top=baseY+"px";button.classList.add("floor-model")}
       frame.hidden=false;
       const leftClip=clipLeft ? (clipLeft+(side-span)/2)/scale : 0;
       const rightClip=clipRight ? (clipRight+(side-span)/2)/scale : 0;
       Object.assign(frame.style,{
-        left:(screenX-side/2)+'px',top:(footY-.895*standHeight-side)+'px',
+        left:(screenX-side/2)+'px',top:(baseY-side)+'px',
         transform:'scale('+scale+')',opacity:button.style.opacity || '1',
         clipPath:'inset(0 '+rightClip+'px 0 '+leftClip+'px)'
       });
@@ -934,6 +939,7 @@ function render() {
       artCanvas.remove();
       const hit=document.createElement('span');
       hit.style.cssText='position:absolute;left:50%;bottom:89.5%;transform:translateX(-50%);width:'+side+'px;height:'+side+'px';
+      if(featured)hit.style.bottom="0";
       button.append(hit);
     }else if (exhibit.image) {
       if(!exhibit.sprite){
@@ -1081,7 +1087,7 @@ function notifyGuide(exhibit){
 }
 function inspect(exhibit,button) {
   if (walking) return;
-  if(isWingExhibit(exhibit)){
+  if(isWingExhibit(exhibit) || (exhibit.onFloor && exhibit.viewer)){
     if(current!==exhibit.station || focusedExhibit)return;
     focusStartAngle=displayedAngle();
     stopTurn();

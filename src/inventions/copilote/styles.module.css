@@ -191,17 +191,22 @@
   outline-offset: 3px;
 }
 
-.characterImage {
+.characterImage,
+.characterHead {
+  grid-area: 1 / 1;
   width: 100%;
   height: 100%;
   object-fit: contain;
   filter: drop-shadow(0 8px 10px rgb(0 0 0 / 30%));
   transform: scaleX(-1);
   transition: transform 180ms ease;
+}
+
+.characterHead {
   animation: character-float 3.8s ease-in-out infinite;
 }
 
-.characterButtonOpen .characterImage {
+.characterButtonOpen .characterHead {
   animation: none;
   transform: scaleX(-1);
 }
@@ -225,7 +230,7 @@
 
 
 @media (prefers-reduced-motion: reduce) {
-  .characterImage {
+  .characterHead {
     animation: none;
     transition: none;
   }

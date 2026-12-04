@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { createPortal } from "react-dom";
 import { useCallback, useEffect, useRef, useState } from "react";
 import museumData from "../musee_data.json";
+import spriteStyles from "../styles.module.css";
 import styles from "../mascotte-duo.module.css";
 import { playSpeechSound } from "../speech-sound";
 
@@ -206,7 +207,9 @@ export function MascotteDuo({
   const [clippyPopups, setClippyPopups] = useState<ClippyPopup[]>([]);
   const [clippySpawnLimitReached, setClippySpawnLimitReached] = useState(false);
   const [showFeaturedShortcut, setShowFeaturedShortcut] = useState(false);
-  const [twinImageLoaded, setTwinImageLoaded] = useState(false);
+  const [bodyLoaded, setBodyLoaded] = useState(false);
+  const [headLoaded, setHeadLoaded] = useState(false);
+  const twinImageLoaded = bodyLoaded && headLoaded;
   const [twinImageUnavailable, setTwinImageUnavailable] = useState(false);
   const [twinReacting, setTwinReacting] = useState(false);
   const previousPath = useRef(pathname);
@@ -644,18 +647,19 @@ export function MascotteDuo({
           aria-label="Cliquer sur Pau'liakov-2 pour le faire réagir"
         >
           <div className={styles.twinMascot}>
-            {!twinImageUnavailable && (
+            {!twinImageUnavailable && (["corps", "tete"] as const).map((part) => (
               <Image
-                className={styles.twinImage}
-                src={TWIN_IMAGE_PATH}
+                key={part}
+                className={part === "tete" ? `${styles.twinImage} ${spriteStyles.characterHead}` : styles.twinImage}
+                src={`/mascots/perso-blond-${part}.webp`}
                 alt=""
-                width={2048}
-                height={2048}
-                onLoad={() => setTwinImageLoaded(true)}
+                width={512}
+                height={512}
+                onLoad={() => part === "tete" ? setHeadLoaded(true) : setBodyLoaded(true)}
                 onError={() => setTwinImageUnavailable(true)}
                 style={{ visibility: twinImageLoaded ? "visible" : "hidden" }}
               />
-            )}
+            ))}
             {(!twinImageLoaded || twinImageUnavailable) && (
               <span
                 className={styles.twinPlaceholder}
