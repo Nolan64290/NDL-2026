@@ -298,8 +298,9 @@ export function SlotMachine() {
   const timersRef = useRef<number[]>([]);
 
   useEffect(() => {
+    const timers = timersRef.current;
     return () => {
-      timersRef.current.forEach((id) => window.clearTimeout(id));
+      timers.forEach((id) => window.clearTimeout(id));
     };
   }, []);
 

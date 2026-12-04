@@ -2,7 +2,9 @@ import type { InventionManifest } from "./types";
 
 import timeMachineManifest from "./time-machine/manifest";
 import flyingCarManifest from "./flying-car/manifest";
-import brickBreakManifest from "./\import casinoManifest from "./casino/manifest";
+import brickBreakManifest from "./brick_break/manifest";
+import casinoManifest from "./casino/manifest";
+
 /**
  * Registre des métadonnées utilisé par le catalogue et les routes.
  * Ajouter ici le manifeste de chaque nouvelle invention.
