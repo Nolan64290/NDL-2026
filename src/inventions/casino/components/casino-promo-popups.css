@@ -1,0 +1,179 @@
+/* src/inventions/casino/components/casino-promo-popups.css */
+
+.casinoPopupLayer {
+  /* =========================================================
+     RÉGLAGES UNIQUES DE L'EMPILEMENT (MODIFIER ICI)
+     ========================================================= */
+  --popup-gap: 16px;      /* Espace visible (décalage) entre deux popups consécutifs */
+  --popup-overlap: 42px;  /* Profondeur de chevauchement entre deux cartes empilées */
+  --popup-width: 224px;
+  --popup-height: 112px;
+
+  /* Positionnement dynamique calculé à partir de la ref du conteneur de jeu */
+  --anchor-top: 120px;
+  --anchor-right: 16px;
+  --anchor-bottom: 120px;
+  --anchor-left: 16px;
+
+  position: fixed;
+  inset: 0;
+  z-index: 35; /* Au-dessus du jeu, sous le toast (z-50) et la modale Konami (z-50) */
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.casinoPopupCard {
+  --stack-index: 0;
+  /* Décalage progressif : chaque carte est décalée de --popup-gap tout en chevauchant la précédente de --popup-overlap */
+  --step-offset: calc(var(--stack-index) * (var(--popup-height) - var(--popup-overlap) + var(--popup-gap)));
+  --lateral-stagger: calc(var(--stack-index) * var(--popup-gap));
+
+  position: absolute;
+  width: var(--popup-width);
+  min-height: var(--popup-height);
+  pointer-events: auto;
+
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 10px 12px;
+
+  background: linear-gradient(160deg, rgba(16, 12, 34, 0.96) 0%, rgba(7, 9, 18, 0.97) 100%);
+  border: 2px solid #f3c64f;
+  border-radius: 10px;
+  box-shadow:
+    0 10px 24px rgba(0, 0, 0, 0.85),
+    0 0 14px rgba(243, 198, 79, 0.28),
+    inset 0 0 12px rgba(168, 85, 247, 0.22);
+
+  color: #fef3c7;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  z-index: calc(10 + var(--stack-index));
+
+  opacity: 0;
+  animation: casinoPopupEnter 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation-delay: calc(var(--cascade-index, 0) * 140ms);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.casinoPopupCard:hover {
+  z-index: 40;
+  border-color: #fef08a;
+  box-shadow:
+    0 14px 30px rgba(0, 0, 0, 0.92),
+    0 0 22px rgba(250, 204, 21, 0.55);
+}
+
+.casinoPopupCardClosing {
+  animation: casinoPopupExit 0.24s ease-in forwards !important;
+  pointer-events: none;
+}
+
+/* =========================================================
+   ANCRAGES SUR LES 4 BORDS DU CONTENEUR DE JEU
+   ========================================================= */
+
+/* Pile sur le bord GAUCHE (descend avec décalage horizontal en escalier) */
+.posLeft {
+  left: max(10px, calc(var(--anchor-left) - 18px));
+  top: calc(var(--anchor-top) + 28px + var(--step-offset));
+  transform-origin: left center;
+}
+
+/* Pile sur le bord DROIT (descend avec décalage horizontal opposé) */
+.posRight {
+  right: max(10px, calc(var(--anchor-right) - 18px));
+  top: calc(var(--anchor-top) + 44px + var(--step-offset));
+  transform-origin: right center;
+}
+
+/* Pile sur le bord HAUT (alignée horizontalement en chevauchement décalé) */
+.posTop {
+  top: max(12px, calc(var(--anchor-top) - 22px));
+  left: calc(var(--anchor-left) + 32px + (var(--stack-index) * (var(--popup-width) - var(--popup-overlap) + var(--popup-gap))));
+  transform-origin: top center;
+}
+
+/* Pile sur le bord BAS */
+.posBottom {
+  bottom: max(12px, calc(var(--anchor-bottom) - 22px));
+  right: calc(var(--anchor-right) + 32px + (var(--stack-index) * (var(--popup-width) - var(--popup-overlap) + var(--popup-gap))));
+  transform-origin: bottom center;
+}
+
+/* Décalage transversal subtil pour éviter tout alignement au pixel près */
+.posLeft[data-parity="odd"] {
+  margin-left: var(--popup-gap);
+}
+.posRight[data-parity="odd"] {
+  margin-right: var(--popup-gap);
+}
+.posTop[data-parity="odd"] {
+  margin-top: var(--popup-gap);
+}
+.posBottom[data-parity="odd"] {
+  margin-bottom: var(--popup-gap);
+}
+
+@keyframes casinoPopupEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes casinoPopupExit {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.9);
+  }
+}
+
+/* =========================================================
+   RESPONSIVE MOBILE : TAILLE RÉDUITE & ZONE DE JEU DÉGAGÉE
+   ========================================================= */
+@media (max-width: 768px) {
+  .casinoPopupLayer {
+    --popup-gap: 10px;
+    --popup-overlap: 26px;
+    --popup-width: 164px;
+    --popup-height: 76px;
+  }
+
+  /* Sur mobile, on garde uniquement les piles haute/latérales hautes pour ne jamais masquer les boutons de mise/spin en bas */
+  .posLeft {
+    left: 8px;
+    top: max(10px, calc(var(--anchor-top) - 10px + var(--step-offset)));
+  }
+
+  .posRight {
+    right: 8px;
+    top: max(10px, calc(var(--anchor-top) - 10px + var(--step-offset)));
+  }
+
+  .posBottom {
+    display: none;
+  }
+}
+
+/* =========================================================
+   ACCESSIBILITÉ : RESPECT DE PREFERS-REDUCED-MOTION
+   ========================================================= */
+@media (prefers-reduced-motion: reduce) {
+  .casinoPopupCard,
+  .casinoPopupCardClosing {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}

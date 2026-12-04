@@ -13,6 +13,7 @@ import {
   type RarityTier,
   type RoulettePocket,
 } from "./museum-catalog";
+import { recordRouletteRound } from "./achievements-store";
 
 type BetDescriptor = {
   key: string;
@@ -31,6 +32,64 @@ const WHEEL_ORDER_38 = [
   "27", "10", "25", "29", "12", "8", "19", "31", "18", "6",
   "21", "33", "16", "4", "23", "35", "14", "2",
 ] as const;
+
+const ITEM_SHORT_LABELS: Record<string, string> = {
+  "TMAX": "TMAX",
+  "Puff quantique": "Puff Q.",
+  "Coca": "Coca",
+  "Écouteur sans fil": "Écouteurs",
+  "MacFrist": "MacFrist",
+  "Casino 2.0": "Casino 2.0",
+  "Compte offshore": "Offshore",
+  "Pancréas artificiel": "Pancréas",
+  "Le Mardi Poulet": "Mardi Poulet",
+  "Le Covid": "Le Covid",
+  "Désassembleur atomique": "Désass.",
+  "Les chaussures qui vont vite": "Chaussures",
+};
+
+function getPocketItemShortLabel(pocket: RoulettePocket): string {
+  return ITEM_SHORT_LABELS[pocket.invention] ?? pocket.invention;
+}
+
+type ItemGroupBetDef = {
+  key: string;
+  invention: string;
+  shortLabel: string;
+  rarity: RarityTier;
+  category: string;
+  coveredIds: string[];
+  multiplier: number;
+};
+
+const ITEM_GROUP_BETS: ItemGroupBetDef[] = (() => {
+  const grouped = new Map<string, ItemGroupBetDef>();
+  for (const pocket of ALL_POCKETS) {
+    if (pocket.rarity === "legendary") continue; // Déjà jouables en plein ×36
+    const existing = grouped.get(pocket.invention);
+    if (existing) {
+      existing.coveredIds.push(pocket.id);
+    } else {
+      grouped.set(pocket.invention, {
+        key: `item-${pocket.invention}`,
+        invention: pocket.invention,
+        shortLabel: getPocketItemShortLabel(pocket),
+        rarity: pocket.rarity,
+        category: pocket.category,
+        coveredIds: [pocket.id],
+        multiplier: 9,
+      });
+    }
+  }
+  for (const entry of grouped.values()) {
+    entry.multiplier = Math.max(2, Math.floor(36 / entry.coveredIds.length));
+  }
+  return Array.from(grouped.values());
+})();
+
+const ITEM_GROUP_BY_KEY = new Map<string, ItemGroupBetDef>(
+  ITEM_GROUP_BETS.map((item) => [item.key, item])
+);
 
 type OutsideBetDef = {
   id: string;
@@ -105,7 +164,6 @@ const RARITY_BADGE: Record<RarityTier, { label: string; badgeClass: string }> = 
   },
 };
 
-// Particules décoratives déterministes (sans Math.random dans le render)
 const AMBIENT_PARTICLES = [
   { px: "-190px", py: "-130px", delay: "0s" },
   { px: "195px", py: "-115px", delay: "0.22s" },
@@ -135,7 +193,6 @@ type SpinOutcome = {
 
 type BetAction = { betKey: string; amount: number };
 
-// Courbe physique C1 continue : accélération douce (0→18%) puis longue décélération (18%→100%)
 function roulettePhysicsEase(t: number): number {
   const p = 0.18;
   const k = 3.5;
@@ -150,7 +207,6 @@ function roulettePhysicsEase(t: number): number {
   return 1 - b * Math.pow(1 - t, k);
 }
 
-// Rayon de la bille dans le viewBox 0..300 : piste extérieure -> chute -> rebond léger -> case
 function getBallRadius(t: number): number {
   const outerTrack = 134;
   const pocketTrack = 97;
@@ -196,15 +252,145 @@ function PixelAvatar({ variant }: { variant: "pascal" | "mere" }) {
   );
 }
 
+function WheelItemIcon({
+  invention,
+  isWinner,
+}: {
+  invention: string;
+  isWinner: boolean;
+}) {
+  const fill = isWinner ? "#1a1202" : "#ffffff";
+  const accent = isWinner ? "#92400e" : "#fde047";
+
+  switch (invention) {
+    case "TMAX":
+      return (
+        <g fill={fill}>
+          <rect x="-1.5" y="-6" width="3" height="2" />
+          <rect x="-2.5" y="-4" width="5" height="6" />
+          <rect x="-4.5" y="0" width="2" height="3" />
+          <rect x="2.5" y="0" width="2" height="3" />
+          <rect x="-1.5" y="2" width="3" height="2" fill={accent} />
+        </g>
+      );
+    case "Puff quantique":
+      return (
+        <g fill={fill}>
+          <rect x="-2" y="-2" width="4" height="4" fill={accent} />
+          <rect x="-5" y="-4" width="10" height="1" />
+          <rect x="-5" y="3" width="10" height="1" />
+          <rect x="-4" y="-5" width="1" height="10" />
+          <rect x="3" y="-5" width="1" height="10" />
+        </g>
+      );
+    case "Coca":
+      return (
+        <g fill={fill}>
+          <rect x="-1.5" y="-5.5" width="3" height="1.5" fill={accent} />
+          <rect x="-2.5" y="-4" width="5" height="8.5" rx="1" />
+          <rect x="-2.5" y="-1" width="5" height="2" fill={accent} />
+        </g>
+      );
+    case "Écouteur sans fil":
+      return (
+        <g fill={fill}>
+          <rect x="-4.5" y="-3" width="3.5" height="4" rx="1" />
+          <rect x="-3.5" y="1" width="1.5" height="3.5" />
+          <rect x="1" y="-3" width="3.5" height="4" rx="1" />
+          <rect x="2" y="1" width="1.5" height="3.5" />
+        </g>
+      );
+    case "MacFrist":
+    case "Le Mardi Poulet":
+      return (
+        <g fill={fill}>
+          <rect x="-4" y="-4" width="8" height="2.5" rx="1" />
+          <rect x="-4.5" y="-0.5" width="9" height="1.5" fill={accent} />
+          <rect x="-4" y="2" width="8" height="2" rx="1" />
+        </g>
+      );
+    case "Casino 2.0":
+      return (
+        <g fill={fill}>
+          <rect x="-4" y="-4" width="8" height="8" rx="2" />
+          <rect x="-2" y="-2" width="4" height="4" fill={accent} />
+        </g>
+      );
+    case "Compte offshore":
+      return (
+        <g fill={fill}>
+          <rect x="-4.5" y="-3" width="9" height="6.5" rx="1" />
+          <rect x="-1" y="-1" width="2" height="2.5" fill={accent} />
+        </g>
+      );
+    case "Pancréas artificiel":
+      return (
+        <g fill={fill}>
+          <rect x="-3.5" y="-4.5" width="7" height="1.5" />
+          <rect x="-2.5" y="-3" width="5" height="2" />
+          <rect x="-1" y="-1" width="2" height="2" fill={accent} />
+          <rect x="-2.5" y="1" width="5" height="2" />
+          <rect x="-3.5" y="3" width="7" height="1.5" />
+        </g>
+      );
+    case "Le Covid":
+      return (
+        <g fill={fill}>
+          <rect x="-2.5" y="-2.5" width="5" height="5" rx="1" />
+          <rect x="-0.75" y="-5" width="1.5" height="2.5" fill={accent} />
+          <rect x="-0.75" y="2.5" width="1.5" height="2.5" fill={accent} />
+          <rect x="-5" y="-0.75" width="2.5" height="1.5" fill={accent} />
+          <rect x="2.5" y="-0.75" width="2.5" height="1.5" fill={accent} />
+        </g>
+      );
+    case "Désassembleur atomique":
+      return (
+        <g fill={fill}>
+          <rect x="0" y="-5" width="3" height="2.5" />
+          <rect x="-1.5" y="-2.5" width="3.5" height="2.5" fill={accent} />
+          <rect x="-3" y="0" width="6" height="1.5" />
+          <rect x="-1.5" y="1.5" width="3.5" height="2.5" fill={accent} />
+          <rect x="-3" y="4" width="3" height="1.5" />
+        </g>
+      );
+    case "Les chaussures qui vont vite":
+    default:
+      return (
+        <g fill={fill}>
+          <rect x="-4.5" y="-1" width="7" height="3.5" />
+          <rect x="-4.5" y="2.5" width="9" height="1.5" fill={accent} />
+          <rect x="-4" y="-3.5" width="3.5" height="2.5" />
+        </g>
+      );
+  }
+}
+
 function describeBetKey(betKey: string): BetDescriptor | null {
+  if (betKey.startsWith("item-")) {
+    const group = ITEM_GROUP_BY_KEY.get(betKey);
+    if (!group) return null;
+    return {
+      key: betKey,
+      label: `ITEM : ${group.invention.toUpperCase()} (${group.coveredIds.length} CASES • ×${group.multiplier})`,
+      shortLabel: `ITEM ${group.shortLabel}`,
+      multiplier: group.multiplier,
+      coveredIds: group.coveredIds,
+    };
+  }
+
   if (betKey.startsWith("num-")) {
     const id = betKey.replace("num-", "");
     const pocket = POCKET_BY_ID.get(id);
     if (!pocket) return null;
+    const numPrefix = pocket.id === "0" || pocket.id === "00" ? "" : `N°${pocket.id} — `;
+    const itemShort = getPocketItemShortLabel(pocket);
     return {
       key: betKey,
-      label: `PLEIN N°${id} — ${pocket.invention} (${pocket.category})`,
-      shortLabel: `N°${id}`,
+      label: `PLEIN ${numPrefix}${pocket.invention} (${pocket.category})`,
+      shortLabel:
+        pocket.id === "0" || pocket.id === "00"
+          ? pocket.displayLabel
+          : `${itemShort} #${pocket.id}`,
       multiplier: 36,
       coveredIds: [id],
     };
@@ -213,10 +399,14 @@ function describeBetKey(betKey: string): BetDescriptor | null {
   if (betKey.startsWith("split-")) {
     const ids = betKey.replace("split-", "").split("-");
     if (ids.length !== 2) return null;
+    const pA = POCKET_BY_ID.get(ids[0]);
+    const pB = POCKET_BY_ID.get(ids[1]);
+    const labelA = pA ? getPocketItemShortLabel(pA) : ids[0];
+    const labelB = pB ? getPocketItemShortLabel(pB) : ids[1];
     return {
       key: betKey,
-      label: `À CHEVAL (${ids[0]} / ${ids[1]}) — 2 NUMÉROS`,
-      shortLabel: `${ids[0]}/${ids[1]}`,
+      label: `À CHEVAL (${labelA} #${ids[0]} / ${labelB} #${ids[1]}) — 2 CASES`,
+      shortLabel: `${labelA}/${labelB}`,
       multiplier: 18,
       coveredIds: ids,
     };
@@ -229,7 +419,7 @@ function describeBetKey(betKey: string): BetDescriptor | null {
     const ids = [String(n1), String(n1 + 1), String(n1 + 2)];
     return {
       key: betKey,
-      label: `TRANSVERSALE (${ids.join("-")}) — 3 NUMÉROS`,
+      label: `TRANSVERSALE (${ids.join("-")}) — 3 CASES`,
       shortLabel: `T${colIdx + 1}`,
       multiplier: 12,
       coveredIds: ids,
@@ -241,7 +431,7 @@ function describeBetKey(betKey: string): BetDescriptor | null {
     if (ids.length !== 4) return null;
     return {
       key: betKey,
-      label: `CARRÉ (${ids.join(", ")}) — 4 NUMÉROS`,
+      label: `CARRÉ (${ids.join(", ")}) — 4 CASES`,
       shortLabel: `Carré ${ids[0]}-${ids[3]}`,
       multiplier: 9,
       coveredIds: ids,
@@ -255,7 +445,7 @@ function describeBetKey(betKey: string): BetDescriptor | null {
     const ids = Array.from({ length: 6 }, (_, i) => String(start + i));
     return {
       key: betKey,
-      label: `SIXAIN (${start} À ${start + 5}) — 6 NUMÉROS`,
+      label: `SIXAIN (${start} À ${start + 5}) — 6 CASES`,
       shortLabel: `${start}-${start + 5}`,
       multiplier: 6,
       coveredIds: ids,
@@ -286,7 +476,7 @@ function describeBetKey(betKey: string): BetDescriptor | null {
     }
     return {
       key: betKey,
-      label: `COLONNE ${colNum} — 12 NUMÉROS`,
+      label: `COLONNE ${colNum} — 12 CASES`,
       shortLabel: `COL ${colNum}`,
       multiplier: 3,
       coveredIds: ids,
@@ -376,10 +566,10 @@ export function RouletteGame() {
     "num-00": 5,
   });
   const [rivalSpeech, setRivalSpeech] = useState<string>(
-    "Automate de Méré : « J'ai misé sur NOIR ♠ et le 00 Légendaire. À vous ! »"
+    "Automate de Méré : « J'ai misé sur NOIR ♠ et Puff quantique Légendaire. À vous ! »"
   );
   const [croupierMessage, setCroupierMessage] = useState<string>(
-    "Maître Pascal : Choisissez votre jeton, placez vos mises sur les rubriques du musée, puis lancez la bille !"
+    "Maître Pascal : Choisissez votre jeton, placez vos mises sur les items ou les cases, puis lancez la bille !"
   );
   const [isRivalThinking, setIsRivalThinking] = useState<boolean>(false);
 
@@ -569,7 +759,7 @@ export function RouletteGame() {
     } catch {
       setRivalBets({ "dozen-3": 10, "split-7-8": 5 });
       setRivalSpeech(
-        "Automate de Méré : « Je joue la 3ème Douzaine (25-36, ×3) et l'à-cheval 7/8 (×18) ! »"
+        "Automate de Méré : « Je joue la 3ème Douzaine (25-36, ×3) et l'à-cheval #7/#8 (×18) ! »"
       );
     } finally {
       setIsRivalThinking(false);
@@ -579,9 +769,12 @@ export function RouletteGame() {
   const handleSpin = () => {
     if (isSpinning || totalStaged <= 0 || totalStaged > chips) return;
 
+    const balanceBeforeSpin = chips;
+    const roundStake = totalStaged;
+
     const accepted = placeBet(
-      totalStaged,
-      `Roulette Royale 38 (${totalStaged} jetons)`
+      roundStake,
+      `Roulette Royale 38 (${roundStake} jetons)`
     );
     if (!accepted) return;
 
@@ -678,7 +871,7 @@ export function RouletteGame() {
             ? "ROUGE"
             : "NOIR";
 
-        const frenchCall = `${winningPocket.id} — ${colorText} • ${rarityText}`;
+        const frenchCall = `${winningPocket.invention} (#${winningPocket.id}) — ${colorText} • ${rarityText}`;
 
         setOutcome({
           winner: winningPocket,
@@ -689,11 +882,38 @@ export function RouletteGame() {
 
         if (playerWon > 0) {
           casinoSound.play("win", isMuted);
+          const winPrefix =
+            winningPocket.id === "0" || winningPocket.id === "00"
+              ? winningPocket.displayLabel
+              : `N°${winningPocket.id}`;
           awardChips(
             playerWon,
-            `Gain Roulette • N°${winningPocket.id} (${winningPocket.invention})`
+            `Gain Roulette • ${winPrefix} (${winningPocket.invention})`
           );
         }
+
+        // Enregistrement des succès déblocables de la Roulette
+        const balanceAfterSpin = Math.max(0, balanceBeforeSpin - roundStake + playerWon);
+        const activeKeys = Object.entries(roundBets)
+          .filter(([, amt]) => amt > 0)
+          .map(([k]) => k);
+
+        const isAllIn = roundStake === balanceBeforeSpin && roundStake > 0;
+        const isAllInOnRedOnly =
+          isAllIn && activeKeys.length === 1 && activeKeys[0] === "red";
+        const coveredAll38Pockets = ALL_POCKETS.every(
+          (pocket) => (roundBets[`num-${pocket.id}`] ?? 0) > 0
+        );
+
+        recordRouletteRound({
+          totalBet: roundStake,
+          payout: playerWon,
+          balanceBeforeBet: balanceBeforeSpin,
+          balanceAfterRound: balanceAfterSpin,
+          isAllInOnRedOnly,
+          isAllIn,
+          coveredAll38Pockets,
+        });
 
         if (playerWon > rivalWon) {
           setCroupierMessage(
@@ -716,7 +936,6 @@ export function RouletteGame() {
     rafRef.current = window.requestAnimationFrame(stepFrame);
   };
 
-  // Tranches du cylindre haute précision (viewBox 300x300)
   const wheelSlices = useMemo(() => {
     const cx = 150;
     const cy = 150;
@@ -733,7 +952,7 @@ export function RouletteGame() {
 
       const startRad = ((startDeg - 90) * Math.PI) / 180;
       const endRad = ((endDeg - 90) * Math.PI) / 180;
-      const textRad = ((midDeg - 90) * Math.PI) / 180;
+      const iconRad = ((midDeg - 90) * Math.PI) / 180;
 
       const x1 = Number((cx + rOuter * Math.cos(startRad)).toFixed(2));
       const y1 = Number((cy + rOuter * Math.sin(startRad)).toFixed(2));
@@ -745,8 +964,8 @@ export function RouletteGame() {
       const ix2 = Number((cx + rInner * Math.cos(startRad)).toFixed(2));
       const iy2 = Number((cy + rInner * Math.sin(startRad)).toFixed(2));
 
-      const tx = Number((cx + 114 * Math.cos(textRad)).toFixed(2));
-      const ty = Number((cy + 114 * Math.sin(textRad)).toFixed(2));
+      const tx = Number((cx + 109 * Math.cos(iconRad)).toFixed(2));
+      const ty = Number((cy + 109 * Math.sin(iconRad)).toFixed(2));
 
       const fill =
         info.color === "green"
@@ -757,6 +976,9 @@ export function RouletteGame() {
 
       return {
         id,
+        invention: info.invention,
+        isSpecial: id === "0" || id === "00",
+        isRare: info.rarity === "rare",
         fill,
         pathData: `M ${x1} ${y1} A ${rOuter} ${rOuter} 0 0 1 ${x2} ${y2} L ${ix1} ${iy1} A ${rInner} ${rInner} 0 0 0 ${ix2} ${iy2} Z`,
         tx,
@@ -766,8 +988,6 @@ export function RouletteGame() {
     });
   }, []);
 
-  // 3 rangées horizontales classiques de casino :
-  // Top = 3,6,9..36 (col-3) | Mid = 2,5,8..35 (col-2) | Bot = 1,4,7..34 (col-1)
   const horizontalRows = useMemo(() => {
     const rowTop: RoulettePocket[] = [];
     const rowMid: RoulettePocket[] = [];
@@ -804,7 +1024,6 @@ export function RouletteGame() {
       10
     : 0;
 
-  // Coordonnées de la bille dans le repère SVG (0..300)
   const ballRad = ((ballAngle - 90) * Math.PI) / 180;
   const ballX = Number((150 + ballRadius * Math.cos(ballRad)).toFixed(2));
   const ballY = Number((150 + ballRadius * Math.sin(ballRad)).toFixed(2));
@@ -813,9 +1032,7 @@ export function RouletteGame() {
 
   return (
     <div className={`${styles.rouletteShell} p-4 sm:p-6 space-y-5 font-mono`}>
-      {/* =======================================================
-          BARRE SUPÉRIEURE : TITRE + HISTORIQUE DES SORTIES
-         ======================================================= */}
+      {/* BARRE SUPÉRIEURE */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-300/20 pb-4">
         <div>
           <p className={styles.eyebrow}>♦ SALON ROYAL • ROULETTE 38 CASES</p>
@@ -828,31 +1045,32 @@ export function RouletteGame() {
           <span className="mr-1 text-[10px] font-black uppercase tracking-wider text-amber-300/90">
             DERNIÈRES :
           </span>
-          {recentHistory.map((item, idx) => (
-            <span
-              key={`${item.id}-${idx}`}
-              title={`${item.id} (${item.category}) — ${item.invention}`}
-              className={`flex h-7 min-w-[1.75rem] items-center justify-center rounded-md px-1 text-xs font-black text-white transition ${
-                item.color === "green"
-                  ? "bg-emerald-600 border border-emerald-300"
-                  : item.color === "red"
-                  ? "bg-red-700 border border-red-300"
-                  : "bg-slate-900 border border-slate-500"
-              } ${
-                idx === 0
-                  ? "ring-2 ring-amber-300 shadow-[0_0_10px_rgba(253,224,71,0.7)] scale-105"
-                  : "opacity-75"
-              }`}
-            >
-              {item.id}
-            </span>
-          ))}
+          {recentHistory.map((item, idx) => {
+            const badgeText = getPocketItemShortLabel(item);
+            return (
+              <span
+                key={`${item.id}-${idx}`}
+                title={`${item.invention} (#${item.id}) — ${item.category}`}
+                className={`flex h-7 min-w-[2.25rem] items-center justify-center rounded-md px-1.5 text-[9.5px] font-black text-white transition ${
+                  item.color === "green"
+                    ? "bg-emerald-600 border border-emerald-300"
+                    : item.color === "red"
+                    ? "bg-red-700 border border-red-300"
+                    : "bg-slate-900 border border-slate-500"
+                } ${
+                  idx === 0
+                    ? "ring-2 ring-amber-300 shadow-[0_0_10px_rgba(253,224,71,0.7)] scale-105"
+                    : "opacity-75"
+                }`}
+              >
+                {badgeText}
+              </span>
+            );
+          })}
         </div>
       </div>
 
-      {/* =======================================================
-          DIALOGUES DUO IA (COMPACTS & ÉLÉGANTS)
-         ======================================================= */}
+      {/* DIALOGUES DUO IA */}
       <div className="grid gap-3 md:grid-cols-2">
         <div className="flex items-center gap-3 rounded-xl border border-amber-300/35 bg-slate-950/75 px-3.5 py-2.5 text-xs leading-relaxed text-amber-50 backdrop-blur-sm">
           <PixelAvatar variant="pascal" />
@@ -885,16 +1103,13 @@ export function RouletteGame() {
         </div>
       </div>
 
-      {/* =======================================================
-          1. SCÈNE CENTRALE : GRANDE ROULETTE DE CASINO
-         ======================================================= */}
+      {/* SCÈNE CENTRALE */}
       <div
         ref={stageRef}
         className={`${styles.rouletteStage} ${
           isSpinning ? styles.rouletteStageSpinning : ""
         }`}
       >
-        {/* Halo projecteur */}
         <div
           aria-hidden="true"
           className={`${styles.rouletteSpotlight} ${
@@ -902,7 +1117,6 @@ export function RouletteGame() {
           }`}
         />
 
-        {/* Particules dorées pendant le lancer ou la victoire */}
         {(isSpinning || showCelebration) &&
           AMBIENT_PARTICLES.map((pt, i) => (
             <span
@@ -919,9 +1133,7 @@ export function RouletteGame() {
             />
           ))}
 
-        {/* Cylindre grand format centré */}
         <div className="relative flex flex-col items-center">
-          {/* Repère losange laiton en haut */}
           <div
             aria-hidden="true"
             className="absolute -top-3 z-30 h-5 w-5 rotate-45 border-2 border-amber-950 bg-gradient-to-br from-amber-200 via-amber-400 to-amber-600 shadow-[0_4px_12px_rgba(0,0,0,0.85)]"
@@ -936,7 +1148,7 @@ export function RouletteGame() {
               <svg
                 viewBox="0 0 300 300"
                 className="block h-[270px] w-[270px] sm:h-[360px] sm:w-[360px] lg:h-[430px] lg:w-[430px]"
-                aria-label="Cylindre de roulette professionnelle à 38 cases"
+                aria-label="Cylindre de roulette professionnelle à 38 cases avec icônes des items"
               >
                 <defs>
                   <radialGradient id="woodTrack" cx="50%" cy="50%" r="50%">
@@ -956,10 +1168,8 @@ export function RouletteGame() {
                   </radialGradient>
                 </defs>
 
-                {/* Piste extérieure en bois où court la bille */}
                 <circle cx="150" cy="150" r="148" fill="url(#woodTrack)" />
 
-                {/* 8 déflecteurs en laiton sur la piste */}
                 {Array.from({ length: 8 }).map((_, idx) => {
                   const deg = idx * 45 + 22.5;
                   return (
@@ -978,7 +1188,6 @@ export function RouletteGame() {
                   );
                 })}
 
-                {/* Rotor tournant (38 cases + tourelle dorée) */}
                 <g transform={`rotate(${wheelRotation} 150 150)`}>
                   <circle
                     cx="150"
@@ -989,35 +1198,46 @@ export function RouletteGame() {
                     strokeWidth="2.5"
                   />
 
-                  {wheelSlices.map(({ id, fill, pathData, tx, ty, midDeg }) => {
-                    const isWheelWinner =
-                      !isSpinning && outcome?.winner.id === id;
+                  {wheelSlices.map(
+                    ({
+                      id,
+                      invention,
+                      isSpecial,
+                      isRare,
+                      fill,
+                      pathData,
+                      tx,
+                      ty,
+                      midDeg,
+                    }) => {
+                      const isWheelWinner =
+                        !isSpinning && outcome?.winner.id === id;
 
-                    return (
-                      <g key={id}>
-                        <path
-                          d={pathData}
-                          fill={isWheelWinner ? "#facc15" : fill}
-                          stroke="#d4af37"
-                          strokeWidth="0.9"
-                        />
-                        <text
-                          x={tx}
-                          y={ty}
-                          fill={isWheelWinner ? "#1a1202" : "#ffffff"}
-                          fontSize="8.5"
-                          fontWeight="900"
-                          textAnchor="middle"
-                          dominantBaseline="middle"
-                          transform={`rotate(${midDeg} ${tx} ${ty})`}
-                        >
-                          {id}
-                        </text>
-                      </g>
-                    );
-                  })}
+                      return (
+                        <g key={id}>
+                          <path
+                            d={pathData}
+                            fill={isWheelWinner ? "#facc15" : fill}
+                            stroke={
+                              isSpecial || isRare ? "#fde047" : "#d4af37"
+                            }
+                            strokeWidth={isSpecial || isRare ? "1.3" : "0.9"}
+                          />
+                          <g
+                            transform={`translate(${tx} ${ty}) rotate(${midDeg}) scale(${
+                              isSpecial ? 1.15 : 0.95
+                            })`}
+                          >
+                            <WheelItemIcon
+                              invention={invention}
+                              isWinner={isWheelWinner}
+                            />
+                          </g>
+                        </g>
+                      );
+                    }
+                  )}
 
-                  {/* Cercle intérieur doré + cône central */}
                   <circle
                     cx="150"
                     cy="150"
@@ -1035,7 +1255,6 @@ export function RouletteGame() {
                     strokeWidth="1.5"
                   />
 
-                  {/* Bras de la tourelle en laiton */}
                   <rect
                     x="146"
                     y="96"
@@ -1063,7 +1282,6 @@ export function RouletteGame() {
                   <circle cx="150" cy="150" r="10" fill="#fef08a" />
                 </g>
 
-                {/* Bille d'ivoire animée physiquement */}
                 <g>
                   <circle
                     cx={ballX + 1.5}
@@ -1086,7 +1304,6 @@ export function RouletteGame() {
             <div aria-hidden="true" className={styles.wheelGlassSheen} />
           </div>
 
-          {/* Bandeau statut / résultat immédiat sous le cylindre */}
           <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
             <button
               type="button"
@@ -1102,7 +1319,6 @@ export function RouletteGame() {
             </button>
           </div>
 
-          {/* KPIs compacts centrés */}
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-[11px] sm:gap-4">
             <span className="rounded-full border border-amber-300/30 bg-black/65 px-3 py-1 text-slate-200">
               CHANCES :{" "}
@@ -1122,9 +1338,7 @@ export function RouletteGame() {
         </div>
       </div>
 
-      {/* =======================================================
-          BANNIÈRE DE RÉSULTAT DU TIRAGE (TRANSITION FLUIDE)
-         ======================================================= */}
+      {/* BANNIÈRE DE RÉSULTAT DU TIRAGE */}
       {outcome && !isSpinning && (
         <div
           className={`rounded-2xl border-2 p-4 space-y-3 shadow-xl transition-all ${
@@ -1136,7 +1350,7 @@ export function RouletteGame() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <span
-                className={`flex h-11 min-w-[2.75rem] items-center justify-center rounded-xl border-2 border-amber-300 px-2 text-base font-black text-white shadow-lg ${
+                className={`flex h-11 min-w-[3.25rem] items-center justify-center rounded-xl border-2 border-amber-300 px-2.5 text-xs font-black text-white shadow-lg ${
                   outcome.winner.color === "green"
                     ? "bg-emerald-600"
                     : outcome.winner.color === "red"
@@ -1144,7 +1358,7 @@ export function RouletteGame() {
                     : "bg-slate-900"
                 }`}
               >
-                {outcome.winner.id}
+                {getPocketItemShortLabel(outcome.winner)}
               </span>
               <div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -1163,7 +1377,7 @@ export function RouletteGame() {
                   </span>
                 </div>
                 <p className="mt-0.5 text-xs text-slate-300">
-                  RUBRIQUE DU MUSÉE : <strong>{outcome.winner.invention}</strong>
+                  ITEM GAGNANT : <strong>{outcome.winner.invention}</strong>
                 </p>
               </div>
             </div>
@@ -1199,15 +1413,12 @@ export function RouletteGame() {
         </div>
       )}
 
-      {/* =======================================================
-          2. ZONE DES MISES : BANDES HORIZONTALES EN BAS
-         ======================================================= */}
+      {/* ZONE DES MISES */}
       <section
         className={`${styles.tableSurface} ${
           isSpinning ? styles.tableSurfaceDimmed : ""
         } p-3.5 sm:p-5 space-y-4`}
       >
-        {/* Barre de contrôle : Jetons Pixel Art + Actions + Mode Expert */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-200/25 pb-3.5">
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="text-[11px] font-black uppercase tracking-wider text-amber-200">
@@ -1299,7 +1510,6 @@ export function RouletteGame() {
           </div>
         </div>
 
-        {/* Bande d'info dynamique au survol */}
         <div className="flex items-center justify-between gap-2 rounded-lg border border-amber-200/25 bg-black/55 px-3 py-1.5 text-[11px] text-amber-100">
           <span className="truncate">
             {hoveredBet
@@ -1316,17 +1526,17 @@ export function RouletteGame() {
           </span>
         </div>
 
-        {/* TABLE HORIZONTALE AUTHENTIQUE (scrollable sur petit écran) */}
+        {/* TAPIS DE JEU AVEC LES ITEMS SUR TOUTES LES CASES */}
         <div
           onMouseLeave={() => setHoveredBet(null)}
           className="overflow-x-auto pb-1"
         >
-          <div className="min-w-[760px] space-y-2.5">
-            {/* BANDE 1 : ZÉROS (GAUCHE) + GRILLE 3x12 (CENTRE) + COLONNES 2:1 (DROITE) */}
-            <div className="grid grid-cols-[64px_1fr_64px] rounded-xl border-2 border-amber-200/75 bg-[#042419]/90 shadow-lg">
-              {/* Colonne 0 / 00 empilée verticalement */}
+          <div className="min-w-[920px] space-y-2.5">
+            <div className="grid grid-cols-[84px_1fr_64px] rounded-xl border-2 border-amber-200/75 bg-[#042419]/90 shadow-lg">
+              {/* CASES LÉGENDAIRES : TMAX & PUFF QUANTIQUE */}
               <div className="relative grid grid-rows-2 border-r-2 border-amber-200/75">
                 {(["0", "00"] as const).map((zeroId, zIdx) => {
+                  const pocketInfo = POCKET_BY_ID.get(zeroId)!;
                   const betKey = `num-${zeroId}`;
                   const userAmt = bets[betKey] ?? 0;
                   const rivalAmt = rivalBets[betKey] ?? 0;
@@ -1338,11 +1548,14 @@ export function RouletteGame() {
                       key={zeroId}
                       type="button"
                       disabled={isSpinning}
+                      title={`${pocketInfo.invention} (${pocketInfo.category})`}
                       onMouseEnter={() => setHoveredBet(describeBetKey(betKey))}
                       onClick={() => placeChipOn(betKey)}
                       onContextMenu={(e) => removeChipFrom(betKey, e)}
-                      className={`${styles.tableCell} flex flex-col items-center justify-center bg-emerald-700/85 font-black text-white ${
-                        zIdx === 0 ? "border-b border-amber-200/60 rounded-tl-lg" : "rounded-bl-lg"
+                      className={`${styles.tableCell} flex flex-col items-center justify-center bg-emerald-700/85 px-1.5 font-black text-white ${
+                        zIdx === 0
+                          ? "border-b border-amber-200/60 rounded-tl-lg"
+                          : "rounded-bl-lg"
                       } ${
                         won
                           ? WIN_GLOW_CELL
@@ -1352,16 +1565,16 @@ export function RouletteGame() {
                       }`}
                     >
                       <span
-                        className={`flex h-8 w-8 items-center justify-center rounded-md border-2 text-xs ${
+                        className={`flex min-h-[2.4rem] w-full items-center justify-center rounded-md border-2 px-1 text-center text-[9px] leading-tight ${
                           won
                             ? "border-white bg-amber-300 text-[#1a1202]"
                             : "border-amber-200/80 bg-emerald-950/90"
                         }`}
                       >
-                        {zeroId}
+                        {pocketInfo.displayLabel}
                       </span>
                       <span className="mt-0.5 text-[8px] text-emerald-100/85">
-                        ×36
+                        ✦ ×36
                       </span>
 
                       {userAmt > 0 && (
@@ -1385,7 +1598,7 @@ export function RouletteGame() {
                   <button
                     type="button"
                     disabled={isSpinning}
-                    title="À cheval 0 / 00 (×18)"
+                    title="À cheval TMAX / Puff quantique (×18)"
                     onMouseEnter={() =>
                       setHoveredBet(describeBetKey("split-0-00"))
                     }
@@ -1404,7 +1617,7 @@ export function RouletteGame() {
                 )}
               </div>
 
-              {/* Grille principale horizontale : 3 rangées × 12 colonnes */}
+              {/* 36 CASES D'ITEMS */}
               <div className="grid grid-rows-3">
                 {horizontalRows.map((rowDef, rIdx) => (
                   <div
@@ -1421,6 +1634,7 @@ export function RouletteGame() {
                       const isRare = cell.rarity === "rare";
                       const isHighlighted = hoveredCoveredIds.has(cell.id);
                       const cellWon = isWinningZone(cellKey);
+                      const shortItemLabel = getPocketItemShortLabel(cell);
 
                       const dozNum = Math.floor(cIdx / 4) + 1;
                       const lineKey = `line-${cIdx}`;
@@ -1460,7 +1674,7 @@ export function RouletteGame() {
                       return (
                         <div
                           key={cell.id}
-                          className={`relative h-14 ${
+                          className={`relative h-16 ${
                             cIdx < 11
                               ? isDozenDivider
                                 ? "border-r-2 border-amber-200/70"
@@ -1471,12 +1685,13 @@ export function RouletteGame() {
                           <button
                             type="button"
                             disabled={isSpinning}
+                            title={`Case #${cell.id} — ${cell.invention} (${cell.category})`}
                             onMouseEnter={() =>
                               setHoveredBet(describeBetKey(cellKey))
                             }
                             onClick={() => placeChipOn(cellKey)}
                             onContextMenu={(e) => removeChipFrom(cellKey, e)}
-                            className={`${styles.tableCell} flex h-full w-full items-center justify-center ${
+                            className={`${styles.tableCell} flex h-full w-full items-center justify-center p-1 ${
                               cellWon
                                 ? WIN_GLOW_CELL
                                 : isPartOfWinningZone
@@ -1497,9 +1712,9 @@ export function RouletteGame() {
                               />
                             ) : (
                               <span
-                                className={`flex h-9 w-9 flex-col items-center justify-center rounded-md text-xs font-black shadow-md transition ${
+                                className={`flex h-full w-full flex-col items-center justify-center rounded-md px-0.5 text-center font-black shadow-md transition ${
                                   cellWon
-                                    ? "border-2 border-white bg-amber-300 text-[#1a1202] scale-110"
+                                    ? "border-2 border-white bg-amber-300 text-[#1a1202] scale-105"
                                     : cell.color === "red"
                                     ? "bg-gradient-to-b from-red-600 to-red-800 text-white"
                                     : "bg-gradient-to-b from-slate-800 to-slate-950 text-white"
@@ -1510,18 +1725,20 @@ export function RouletteGame() {
                                     : "border border-white/25")
                                 }`}
                               >
-                                <span className="leading-none">{cell.id}</span>
-                                {isRare && (
-                                  <span
-                                    className={`text-[8px] leading-none mt-0.5 ${
-                                      cellWon
-                                        ? "text-[#1a1202]"
-                                        : "text-amber-300"
-                                    }`}
-                                  >
-                                    ★
-                                  </span>
-                                )}
+                                <span className="line-clamp-2 text-[8.5px] leading-[1.05] tracking-tight">
+                                  {shortItemLabel}
+                                </span>
+                                <span
+                                  className={`mt-0.5 text-[7px] leading-none ${
+                                    cellWon
+                                      ? "text-[#1a1202]"
+                                      : isRare
+                                      ? "text-amber-300"
+                                      : "text-white/60"
+                                  }`}
+                                >
+                                  {isRare ? `★ #${cell.id}` : `#${cell.id}`}
+                                </span>
                               </span>
                             )}
 
@@ -1532,12 +1749,11 @@ export function RouletteGame() {
                             )}
                           </button>
 
-                          {/* Boutons Expert : À cheval horizontal (droite) */}
                           {expertMode && rightSplitKey && (
                             <button
                               type="button"
                               disabled={isSpinning}
-                              title={`À cheval ${numVal} / ${numVal + 3} (×18)`}
+                              title={`À cheval #${numVal} / #${numVal + 3} (×18)`}
                               onMouseEnter={() =>
                                 setHoveredBet(describeBetKey(rightSplitKey))
                               }
@@ -1557,12 +1773,11 @@ export function RouletteGame() {
                             </button>
                           )}
 
-                          {/* Boutons Expert : À cheval vertical (bas) */}
                           {expertMode && bottomSplitKey && (
                             <button
                               type="button"
                               disabled={isSpinning}
-                              title={`À cheval ${numVal - 1} / ${numVal} (×18)`}
+                              title={`À cheval #${numVal - 1} / #${numVal} (×18)`}
                               onMouseEnter={() =>
                                 setHoveredBet(describeBetKey(bottomSplitKey))
                               }
@@ -1582,7 +1797,6 @@ export function RouletteGame() {
                             </button>
                           )}
 
-                          {/* Boutons Expert : Carré */}
                           {expertMode && cornerKey && (
                             <button
                               type="button"
@@ -1607,7 +1821,6 @@ export function RouletteGame() {
                             </button>
                           )}
 
-                          {/* Boutons Expert : Transversale (3 numéros) en bordure basse */}
                           {expertMode && rIdx === 2 && (
                             <button
                               type="button"
@@ -1630,7 +1843,6 @@ export function RouletteGame() {
                             </button>
                           )}
 
-                          {/* Boutons Expert : Sixain (6 numéros) */}
                           {expertMode && sixainKey && (
                             <button
                               type="button"
@@ -1661,7 +1873,7 @@ export function RouletteGame() {
                 ))}
               </div>
 
-              {/* Colonne 2:1 à droite (alignée avec les 3 rangées) */}
+              {/* COLONNES 2:1 */}
               <div className="grid grid-rows-3 border-l-2 border-amber-200/75 bg-black/45">
                 {horizontalRows.map((rowDef, idx) => {
                   const colKey = `col-${rowDef.colNum}`;
@@ -1711,8 +1923,8 @@ export function RouletteGame() {
               </div>
             </div>
 
-            {/* BANDE 2 HORIZONTALE : LES 3 DOUZAINES (alignées sous les 12 colonnes) */}
-            <div className="grid grid-cols-[64px_1fr_64px]">
+            {/* DOUZAINES */}
+            <div className="grid grid-cols-[84px_1fr_64px]">
               <div />
               <div className="grid grid-cols-3 gap-2">
                 {DOZEN_DEFS.map((doz) => {
@@ -1762,8 +1974,8 @@ export function RouletteGame() {
               <div />
             </div>
 
-            {/* BANDE 3 HORIZONTALE : COULEURS & RARETÉS */}
-            <div className="grid grid-cols-[64px_1fr_64px]">
+            {/* CHANCES SIMPLES & RARETÉS */}
+            <div className="grid grid-cols-[84px_1fr_64px]">
               <div />
               <div className="grid grid-cols-5 gap-2">
                 {OUTSIDE_BAND_BETS.map((betDef) => {
@@ -1819,7 +2031,103 @@ export function RouletteGame() {
           </div>
         </div>
 
-        {/* RÉCAPITULATIF DES MISES ACTIVES */}
+        {/* PARI DIRECT PAR ITEM (MISE SUR TOUTES LES CASES D'UN MÊME ITEM) */}
+        <div className="rounded-xl border border-amber-200/35 bg-black/50 p-3 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[10px] font-black uppercase tracking-wider text-amber-200">
+              PARIER SUR UN ITEM ENTIER (COUVRE TOUTES SES CASES SUR LE TAPIS) :
+            </span>
+            <span className="text-[10px] text-amber-300/80">
+              COMMUN : 4 CASES (×9) • ★ RARE : 3 CASES (×12)
+            </span>
+          </div>
+
+          <div
+            onMouseLeave={() => setHoveredBet(null)}
+            className="grid grid-cols-2 gap-2 sm:grid-cols-5"
+          >
+            {ITEM_GROUP_BETS.map((itemGroup) => {
+              const userAmt = bets[itemGroup.key] ?? 0;
+              const rivalAmt = rivalBets[itemGroup.key] ?? 0;
+              const won = isWinningZone(itemGroup.key);
+              const isRare = itemGroup.rarity === "rare";
+              const isHoveredItem =
+                hoveredBet?.key === itemGroup.key ||
+                (!isSpinning &&
+                  outcome !== null &&
+                  outcome.winner.invention === itemGroup.invention);
+
+              return (
+                <button
+                  key={itemGroup.key}
+                  type="button"
+                  disabled={isSpinning}
+                  title={`Parier sur toutes les cases « ${itemGroup.invention} » (${itemGroup.coveredIds.length} cases • ×${itemGroup.multiplier})`}
+                  onMouseEnter={() =>
+                    setHoveredBet(describeBetKey(itemGroup.key))
+                  }
+                  onClick={() => placeChipOn(itemGroup.key)}
+                  onContextMenu={(e) => removeChipFrom(itemGroup.key, e)}
+                  className={`${styles.tableCell} relative flex min-h-[3.5rem] items-center gap-2 rounded-xl border px-2.5 py-1.5 text-left shadow-md transition ${
+                    isRare
+                      ? "border-amber-300/75 bg-gradient-to-br from-amber-950/90 to-slate-950 text-amber-100"
+                      : "border-slate-500/65 bg-gradient-to-br from-slate-800/90 to-slate-950 text-slate-100"
+                  } ${
+                    won
+                      ? WIN_GLOW_OUTSIDE
+                      : isHoveredItem
+                      ? "ring-2 ring-cyan-300 brightness-115"
+                      : ""
+                  }`}
+                >
+                  <svg
+                    viewBox="-7 -7 14 14"
+                    shapeRendering="crispEdges"
+                    className="h-7 w-7 shrink-0 rounded-md border border-white/15 bg-black/60 p-0.5"
+                    aria-hidden="true"
+                  >
+                    <WheelItemIcon
+                      invention={itemGroup.invention}
+                      isWinner={won}
+                    />
+                  </svg>
+
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-[11px] font-black leading-tight">
+                      {isRare ? `★ ${itemGroup.shortLabel}` : itemGroup.shortLabel}
+                    </div>
+                    <div
+                      className={`text-[9px] font-bold ${
+                        isRare ? "text-amber-300" : "text-slate-300/80"
+                      }`}
+                    >
+                      {itemGroup.coveredIds.length} cases • ×{itemGroup.multiplier}
+                    </div>
+                  </div>
+
+                  {userAmt > 0 && (
+                    <CenterChipBadge
+                      amount={userAmt}
+                      theoreticalGain={getTheoreticalGain(
+                        itemGroup.key,
+                        userAmt
+                      )}
+                      won={won}
+                    />
+                  )}
+
+                  {rivalAmt > 0 && (
+                    <span className="absolute right-1 top-1 z-20 rounded bg-rose-600 px-1 text-[7px] font-black text-white">
+                      IA:{rivalAmt}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* RÉCAPITULATIF DES MISES */}
         {activeBetEntries.length > 0 && (
           <div className="rounded-xl border border-amber-300/35 bg-black/60 p-3 space-y-1.5">
             <div className="text-[10px] font-black uppercase tracking-wider text-amber-300">
