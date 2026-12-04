@@ -70,7 +70,10 @@ const screenBrickHitMessages = [
 
 function isVisibleElement(element: HTMLElement, bounds = element.getBoundingClientRect()): boolean {
   const style = window.getComputedStyle(element);
-  return bounds.width > 0 &&
+  return bounds.right > 0 && bounds.bottom > 0 &&
+    bounds.left < document.documentElement.clientWidth &&
+    bounds.top < document.documentElement.clientHeight &&
+    bounds.width > 0 &&
     bounds.height > 0 &&
     style.display !== "none" &&
     style.visibility !== "hidden" &&
@@ -151,19 +154,6 @@ export default function BrickBreakInvention() {
     siteShakeTargetsRef.current = [];
   }, []);
 
-  const checkForVictory = useCallback(() => {
-    const siteElementsCleared = siteBreakTargetsRef.current.length > 0 &&
-      siteBreakTargetsRef.current.every(({ element }) =>
-        !element.isConnected ||
-        brokenSiteElementsRef.current.has(element) ||
-        !isVisibleElement(element));
-    const screenBricksCleared = gameRef.current.screenBricksRemaining === 0;
-    if (siteElementsCleared && screenBricksCleared) {
-      clearGameMessage();
-      setVictory(true);
-    }
-  }, [clearGameMessage]);
-
   useEffect(() => {
     if (!screenBricksSpawning) return;
 
@@ -189,8 +179,7 @@ export default function BrickBreakInvention() {
     target.element.classList.add(styles.siteElementBroken);
     brokenSiteElementsRef.current.add(target.element);
     if (hasRemainingSiteElements) showGameMessage(siteBreakMessages);
-    checkForVictory();
-  }, [checkForVictory, showGameMessage]);
+  }, [showGameMessage]);
 
   useEffect(() => {
     const root = experienceRef.current;
@@ -212,7 +201,8 @@ export default function BrickBreakInvention() {
               isVisibleElement(element) &&
               (element.matches(siteContentSelector) || containsDirectText(element)),
           );
-      const candidates = [container, ...contents];
+      // Plain layout wrappers have no visible surface once their contents break.
+      const candidates = container.matches("header, footer") ? [container, ...contents] : contents;
       return candidates.map((element) => ({
         element,
         blockedBy: candidates.filter(
@@ -415,7 +405,6 @@ export default function BrickBreakInvention() {
         if (!isLastScreenBrick && Math.random() < 0.2) {
           showGameMessage(screenBrickHitMessages);
         }
-        checkForVictory();
       }
 
       if (!hitScreenBrick) {
@@ -518,6 +507,14 @@ export default function BrickBreakInvention() {
       if (game.phase === "playing") {
         if (game.outsideBall) {
           updateOutsideBall(game, delta);
+          // An explosion or layout change can remove the final target after the last hit.
+          if (game.screenBricksRemaining === 0 && siteBreakTargetsRef.current.every(({ element }) =>
+            brokenSiteElementsRef.current.has(element) || !element.isConnected || !isVisibleElement(element)
+          )) {
+            clearGameMessage();
+            setVictory(true);
+            return;
+          }
         } else {
           if (keysRef.current.left) {
             game.paddleX = Math.max(PADDLE_HALF_WIDTH, game.paddleX - 440 * delta);
@@ -633,7 +630,7 @@ export default function BrickBreakInvention() {
       window.removeEventListener("keyup", handleKeyUp);
       window.removeEventListener("pointermove", movePaddle);
     };
-  }, [breakSiteElement, checkForVictory, clearGameMessage, showGameMessage]);
+  }, [breakSiteElement, clearGameMessage, showGameMessage]);
 
   const resetGame = () => {
     clearGameMessage();
