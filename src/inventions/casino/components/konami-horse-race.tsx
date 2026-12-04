@@ -697,7 +697,7 @@ export function KonamiHorseRace() {
                 {revealStep >= 3 && (
                   <div className="mt-3 max-w-xl space-y-3">
                     <p className="rounded-lg border-2 border-rose-500 bg-rose-950/90 px-3 py-2 text-base font-black uppercase leading-snug text-amber-300 shadow-[0_0_25px_rgba(244,63,94,0.75)] sm:text-2xl">
-                      LE JEU EST TRUQUÉ. LE FISQUÉ TE RATTRAPE TOUJOURS.
+                      LE FISQUÉ TE RATTRAPE TOUJOURS.
                     </p>
 
                     {receipt && (
