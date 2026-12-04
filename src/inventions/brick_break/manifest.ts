@@ -2,8 +2,8 @@ import type { InventionManifest } from "../types";
 
 const manifest: InventionManifest = {
   slug: "brick_break",
-  title: "Arcade du musée",
-  description: "Affrontez les briques formées par les artefacts du musée.",
+  title: "Brick Breaker",
+  description: "Tout semble tenir en place, jusqu’au premier impact.",
   category: "Jeu interactif",
   era: "present",
   author: "Équipe musée",

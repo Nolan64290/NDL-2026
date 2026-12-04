@@ -40,7 +40,7 @@ export function InventionRenderer({ slug }: Props) {
   }
 
   return (
-    <div className="panel overflow-hidden p-5 sm:p-8">
+    <div className={slug === "brick_break" ? undefined : "panel overflow-hidden p-5 sm:p-8"}>
       <InventionErrorBoundary key={slug} inventionTitle={slug}>
         <Component />
       </InventionErrorBoundary>

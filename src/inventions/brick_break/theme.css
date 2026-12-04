@@ -1,0 +1,59 @@
+body:has([data-brick-break-root]) {
+  background: #141615;
+  color: #f6eee1;
+}
+
+body:has([data-brick-break-root]) > main.page-shell > div:first-child h1 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  letter-spacing: -.02em;
+}
+
+body:has([data-brick-break-root]) .brick-break-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+body:has([data-brick-break-root]) .brick-break-title-copy h1 {
+  margin: 0;
+}
+
+body:has([data-brick-break-root]) .brick-break-title-copy {
+  min-width: 0;
+  flex: 1 1 0;
+}
+
+body:has([data-brick-break-root]) .brick-break-title-copy p {
+  color: #d9c9b8;
+}
+
+body:has([data-brick-break-root]) .brick-break-page-back-button {
+  display: inline-flex;
+  box-sizing: border-box;
+  max-width: 14rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(164, 139, 114, .58);
+  border-radius: 999px;
+  padding: .5rem .8rem;
+  color: #d9c9b8;
+  background: #30271f;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: .875rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  transition: color .15s ease, background-color .15s ease, border-color .15s ease;
+}
+
+body:has([data-brick-break-root]) .brick-break-page-back-button:hover {
+  border-color: #d6ae69;
+  color: #f6eee1;
+  background: rgba(73, 65, 54, .82);
+}
+

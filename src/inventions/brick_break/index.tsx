@@ -2,21 +2,20 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import NextImage from "next/image";
-import Link from "next/link";
 import { createPortal } from "react-dom";
-import { Home } from "lucide-react";
-import { museumArtifacts } from "@/components/museum/artifacts";
+import "./theme.css";
 import styles from "./styles.module.css";
 import {
+  BRICK_IMAGE_SOURCES,
   BRICK_HEIGHT,
   BRICK_REVEAL_DURATION,
   BRICK_WIDTH,
   HEIGHT,
-  MAX_WALL_CRACKS,
+  OUTSIDE_BALL_RADIUS,
+  OUTSIDE_PADDLE_HEIGHT,
   PADDLE_HALF_WIDTH,
   PIXEL_SCALE,
   SCREEN_BRICK_SPAWN_DELAY_MS,
-  SCREEN_BRICK_SPAWN_GROUP_SIZE,
   WALL_BREACH_HITS,
   WIDTH,
   createGame,
@@ -82,6 +81,13 @@ function containsDirectText(element: HTMLElement): boolean {
   return Array.from(element.childNodes).some(
     (node) => node.nodeType === Node.TEXT_NODE && Boolean(node.textContent?.trim()),
   );
+}
+
+function getScreenBrickTextFontSize(brick: ScreenBrick): number {
+  const availableWidth = Math.max(1, brick.width - 14);
+  const availableHeight = Math.max(1, brick.height - 6);
+  const characterCount = Math.max(1, brick.content.length);
+  return Math.max(1, Math.min(availableHeight, availableWidth / (characterCount * 0.6)));
 }
 
 export default function BrickBreakInvention() {
@@ -199,11 +205,13 @@ export default function BrickBreakInvention() {
     ];
     siteShakeTargetsRef.current = Array.from(new Set(targetRoots));
     siteBreakTargetsRef.current = targetRoots.flatMap((container) => {
-      const contents = Array.from(container.querySelectorAll<HTMLElement>("*")).filter(
-        (element) =>
-          isVisibleElement(element) &&
-          (element.matches(siteContentSelector) || containsDirectText(element)),
-      );
+      const contents = container.matches("header")
+        ? []
+        : Array.from(container.querySelectorAll<HTMLElement>("*")).filter(
+            (element) =>
+              isVisibleElement(element) &&
+              (element.matches(siteContentSelector) || containsDirectText(element)),
+          );
       const candidates = [container, ...contents];
       return candidates.map((element) => ({
         element,
@@ -230,7 +238,7 @@ export default function BrickBreakInvention() {
     let frameId = 0;
     let previousTime = 0;
     let phaseAtLastRender: Phase = "ready";
-    const sprites = museumArtifacts.map((artifact) => getArtifactSprite(artifact.image));
+    const sprites = BRICK_IMAGE_SOURCES.map((src) => getArtifactSprite(src));
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (["ArrowLeft", "ArrowRight", "a", "A", "d", "D"].includes(event.key)) event.preventDefault();
@@ -298,12 +306,11 @@ export default function BrickBreakInvention() {
     const updateOutsideBall = (game: Game, delta: number) => {
       const ball = game.outsideBall;
       if (!ball) return;
-      const radius = 6;
+      const radius = OUTSIDE_BALL_RADIUS;
       const elapsedSpawnTime = performance.now() - game.screenBricksSpawnedAt;
       const visibleBrickCount = Math.min(
         game.screenBricks.length,
-        (Math.floor(elapsedSpawnTime / SCREEN_BRICK_SPAWN_DELAY_MS) + 1) *
-          SCREEN_BRICK_SPAWN_GROUP_SIZE,
+        Math.floor(elapsedSpawnTime / SCREEN_BRICK_SPAWN_DELAY_MS) + 1,
       );
       let spawnedBricksChanged = false;
       game.screenBricks.forEach((brick, index) => {
@@ -351,7 +358,7 @@ export default function BrickBreakInvention() {
       if (
         ball.vy > 0 &&
         ball.y + radius >= paddleTop &&
-        ball.y - radius <= paddleTop + 12 &&
+        ball.y - radius <= paddleTop + OUTSIDE_PADDLE_HEIGHT &&
         ball.x >= game.outsidePaddleX - PADDLE_HALF_WIDTH &&
         ball.x <= game.outsidePaddleX + PADDLE_HALF_WIDTH
       ) {
@@ -411,7 +418,7 @@ export default function BrickBreakInvention() {
         checkForVictory();
       }
 
-      if (!hitScreenBrick && game.screenBricksRemaining === 0) {
+      if (!hitScreenBrick) {
         let hitTarget: BreakableSiteElement | undefined;
         let hitTargetCollision: SweptCollision | undefined;
         for (const target of siteBreakTargetsRef.current) {
@@ -485,7 +492,6 @@ export default function BrickBreakInvention() {
         branch: game.wallHits,
       });
       showGameMessage(wallCrackMessages);
-      if (game.wallCracks.length > MAX_WALL_CRACKS) game.wallCracks.shift();
       setWallCracks([...game.wallCracks]);
       setWallHits(game.wallHits);
 
@@ -670,16 +676,7 @@ export default function BrickBreakInvention() {
       aria-label="Jeu Brick Breaker"
       data-brick-break-root
     >
-      <div className={styles.gameScreen} data-arcade-presentation>
-        <div className={styles.gameHeader}>
-          <div>
-            <p className={styles.label}>Espace arcade · Musée</p>
-            <h2 className={styles.title}>Brick Breaker</h2>
-          </div>
-          <Link className={styles.backButton} href="/">
-            <Home size={16} /> Abandonner comme un lâche et rentrer à la maison
-          </Link>
-        </div>
+      <div data-arcade-presentation>
         <div
           className={styles.boardFrame}
           data-wall-damage={Math.min(wallHits, WALL_BREACH_HITS)}
@@ -753,28 +750,37 @@ export default function BrickBreakInvention() {
                 key={brick.id}
                 className={styles.screenBrick}
                 data-kind={brick.kind}
-                data-variant={brick.variant}
+                data-modifiers={brick.kind === "artifact" ? brick.modifiers.join(" ") : undefined}
                 style={{
                   left: brick.left,
                   top: brick.top,
                   width: brick.width,
                   height: brick.height,
-                  backgroundColor: brick.kind === "artifact" ? brick.color : undefined,
                 }}
               >
                 {brick.kind === "artifact" ? (
                   <NextImage
                     className={styles.screenBrickImage}
-                    src={museumArtifacts[brick.artifactIndex].image}
+                    src={BRICK_IMAGE_SOURCES[brick.artifactIndex]}
                     alt=""
                     width={32}
                     height={32}
                     draggable={false}
                   />
                 ) : brick.kind === "error" ? (
-                  <span className={styles.screenBrickLabel}>{brick.content}</span>
+                  <span
+                    className={styles.screenBrickLabel}
+                    style={{ fontSize: getScreenBrickTextFontSize(brick) }}
+                  >
+                    {brick.content}
+                  </span>
                 ) : (
-                  <code className={styles.screenBrickCode}>{brick.content}</code>
+                  <code
+                    className={styles.screenBrickCode}
+                    style={{ fontSize: getScreenBrickTextFontSize(brick) }}
+                  >
+                    {brick.content}
+                  </code>
                 )}
               </div>
             ))}
@@ -782,16 +788,28 @@ export default function BrickBreakInvention() {
               ref={outsideBallRef}
               className={styles.siteBreakBall}
               style={{
-                transform: `translate3d(${(gameRef.current.outsideBall?.x ?? 6) - 6}px, ${(gameRef.current.outsideBall?.y ?? 6) - 6}px, 0)`,
+                transform: `translate3d(${(gameRef.current.outsideBall?.x ?? OUTSIDE_BALL_RADIUS) - OUTSIDE_BALL_RADIUS}px, ${(gameRef.current.outsideBall?.y ?? OUTSIDE_BALL_RADIUS) - OUTSIDE_BALL_RADIUS}px, 0)`,
               }}
-            />
+            >
+              <NextImage
+                className={styles.siteBreakBallImage}
+                src="/logo-pauliakov.webp"
+                alt=""
+                width={OUTSIDE_BALL_RADIUS * 2}
+                height={OUTSIDE_BALL_RADIUS * 2}
+                unoptimized
+                draggable={false}
+              />
+            </div>
             <div
               ref={outsidePaddleRef}
               className={styles.outsidePaddle}
               style={{
                 transform: `translate3d(${gameRef.current.outsidePaddleX - PADDLE_HALF_WIDTH}px, 0, 0)`,
               }}
-            />
+            >
+              Musée Pau&apos;liakov
+            </div>
           </div>,
           document.body,
         )}
