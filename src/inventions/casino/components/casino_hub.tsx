@@ -9,6 +9,7 @@ import { useCasino } from "./casino-context";
 import { casinoSound } from "./sound";
 import { SlotMachine } from "./slot-machine";
 import { RouletteGame } from "./roulette-game";
+import { KonamiHorseRace } from "./konami-horse-race";
 
 type CasinoTab = "slots" | "roulette";
 
@@ -240,6 +241,9 @@ export function CasinoHub() {
           </button>
         </div>
       )}
+
+      {/* Easter Egg Konami Code : Derby du Fisqué */}
+      <KonamiHorseRace />
     </div>
   );
 }
