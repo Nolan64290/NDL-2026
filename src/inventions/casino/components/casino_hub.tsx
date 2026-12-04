@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { Coins, Volume2, VolumeX } from "lucide-react";
 
@@ -10,6 +10,8 @@ import { casinoSound } from "./sound";
 import { SlotMachine } from "./slot-machine";
 import { RouletteGame } from "./roulette-game";
 import { KonamiHorseRace } from "./konami-horse-race";
+import { CasinoPromoPopups } from "./casino-promo-popups";
+import { MinecraftAchievements } from "./minecraft-achievements";
 
 type CasinoTab = "slots" | "roulette";
 
@@ -32,6 +34,8 @@ function PixelCoinIcon() {
 
 export function CasinoHub() {
   const [activeTab, setActiveTab] = useState<CasinoTab>("slots");
+  const gameContainerRef = useRef<HTMLDivElement | null>(null);
+
   const {
     chips,
     isHydrated,
@@ -73,9 +77,7 @@ export function CasinoHub() {
 
         <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
           <div className="max-w-2xl space-y-3">
-            <span className={styles.eyebrow}>
-              ♦ SALLE D&apos;ARCADE PASCAL • 1654-2026 ♠
-            </span>
+          
 
             <h2
               className={`${styles.pixelTitle} text-2xl font-black uppercase text-amber-300 drop-shadow-[3px_3px_0_#000] sm:text-3xl`}
@@ -172,7 +174,10 @@ export function CasinoHub() {
 
       {/* Zone de jeu (pleine largeur) + Historique en bas (pleine largeur) */}
       <section className="flex flex-col gap-6">
-        <div className={`${styles.crtScreen} ${styles.pixelPanel} w-full p-4 sm:p-6`}>
+        <div
+          ref={gameContainerRef}
+          className={`${styles.crtScreen} ${styles.pixelPanel} w-full p-4 sm:p-6`}
+        >
           {activeTab === "slots" ? <SlotMachine /> : <RouletteGame />}
         </div>
 
@@ -227,9 +232,16 @@ export function CasinoHub() {
         </footer>
       </section>
 
+      {/* Calque de popups empilés autour de l'écran de jeu */}
+      <CasinoPromoPopups
+        anchorRef={gameContainerRef}
+        gameKey={activeTab}
+        isMuted={isMuted}
+      />
+
       {/* Notification de gain interne au Casino */}
       {rewardToast && (
-        <div className="fixed right-5 bottom-5 z-50 flex items-center gap-3 border-2 border-amber-300 bg-[#0b1f18]/95 px-4 py-3 font-mono text-xs text-amber-50 shadow-[4px_4px_0_#000]">
+        <div className="fixed right-5 bottom-20 z-50 flex items-center gap-3 border-2 border-amber-300 bg-[#0b1f18]/95 px-4 py-3 font-mono text-xs text-amber-50 shadow-[4px_4px_0_#000]">
           <Coins className="shrink-0 text-amber-300" size={16} />
           <span>{rewardToast}</span>
           <button
@@ -241,6 +253,9 @@ export function CasinoHub() {
           </button>
         </div>
       )}
+
+      {/* Interface de Succès style Minecraft (bouton coin bas-droit + overlay) */}
+      <MinecraftAchievements />
 
       {/* Easter Egg Konami Code : Derby du Fisqué */}
       <KonamiHorseRace />

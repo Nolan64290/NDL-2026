@@ -6,10 +6,14 @@ import { useCasino } from "./casino-context";
 import { casinoSound } from "./sound";
 import styles from "../styles.module.css";
 import { PixelChip } from "./pixel-chips";
-import { MUSEUM_RUBRICS, type MuseumRubric } from "./museum-catalog";
+import {
+  MUSEUM_RUBRICS,
+  type MuseumRubric,
+  type RarityTier,
+} from "./museum-catalog";
+import { recordSlotRound } from "./achievements-store";
 
-type TechFamily = "pascal" | "eco" | "quantum" | "chrono";
-type ResultTier = "jackpot" | "synergy" | "discovery" | "consolation";
+type ResultTier = "legendary" | "jackpot" | "synergy" | "discovery" | "consolation";
 type SpriteKey =
   | "gear"
   | "sun"
@@ -20,17 +24,26 @@ type SpriteKey =
   | "eye"
   | "rocket";
 
-type ReelSymbol = {
-  id: string;
+type SlotItemConfig = {
+  slug: string;
   label: string;
   shortLabel: string;
   category: string;
   href: string;
-  family: TechFamily;
-  familyName: string;
+  rarity: RarityTier;
+  rarityLabel: string;
+  weight: number;
+  tripleMultiplier: number;
+  pairMultiplier: number;
   sprite: SpriteKey;
+  image?: string;
   accentClass: string;
   casinoBadge: string;
+};
+
+type ReelSymbol = SlotItemConfig & {
+  id: string;
+  familyName: string;
 };
 
 type InventionBlueprint = {
@@ -54,19 +67,213 @@ type InventionBlueprint = {
 const BET_STEPS = [10, 25, 50] as const;
 
 const TIER_RANK: Record<ResultTier, number> = {
+  legendary: 5,
   jackpot: 4,
   synergy: 3,
   discovery: 2,
   consolation: 1,
 };
 
-// 32 / 64 combinaisons gagnantes = 50,0 % pile
-const CYCLIC_ORDERS = new Set([
-  "pascal-eco-quantum",
-  "eco-quantum-chrono",
-  "quantum-chrono-pascal",
-  "chrono-pascal-eco",
-]);
+/**
+ * Grille économique complète des 12 items (alignée sur la Roulette TMAX) :
+ * - 6 Communs : poids 10 | Triple ×2 | Paire ×1.2
+ * - 4 Rares   : poids 5  | Triple ×6 | Paire ×2
+ * - TMAX      : poids 4  | Triple ×15 | Paire ×3.5
+ * - Puff      : poids 3  | Triple ×25 | Paire ×5
+ */
+const SLOT_ITEMS_CATALOG: SlotItemConfig[] = [
+  // --- 6 ITEMS COMMUNS ---
+  {
+    slug: "coca",
+    label: "Coca",
+    shortLabel: "Coca",
+    category: "Consommation",
+    href: "/inventions/coca",
+    rarity: "common",
+    rarityLabel: "COMMUN",
+    weight: 10,
+    tripleMultiplier: 2,
+    pairMultiplier: 1.2,
+    sprite: "bolt",
+    accentClass: "text-slate-200 border-slate-400 bg-slate-500/15",
+    casinoBadge: "×2",
+  },
+  {
+    slug: "ecouteur-sans-fil",
+    label: "Écouteur sans fil",
+    shortLabel: "Écouteurs",
+    category: "Audio",
+    href: "/inventions/ecouteurs",
+    rarity: "common",
+    rarityLabel: "COMMUN",
+    weight: 10,
+    tripleMultiplier: 2,
+    pairMultiplier: 1.2,
+    sprite: "chip",
+    image: "/images/popups/ecouteurPOPUPS.webp",
+    accentClass: "text-slate-200 border-slate-400 bg-slate-500/15",
+    casinoBadge: "×2",
+  },
+  {
+    slug: "macfrist",
+    label: "MacFrist",
+    shortLabel: "MacFrist",
+    category: "Gastronomie",
+    href: "/inventions/macfrist",
+    rarity: "common",
+    rarityLabel: "COMMUN",
+    weight: 10,
+    tripleMultiplier: 2,
+    pairMultiplier: 1.2,
+    sprite: "sun",
+    accentClass: "text-slate-200 border-slate-400 bg-slate-500/15",
+    casinoBadge: "×2",
+  },
+  {
+    slug: "casino-2-0",
+    label: "Casino 2.0",
+    shortLabel: "Casino 2.0",
+    category: "Jeux",
+    href: "/inventions/casino",
+    rarity: "common",
+    rarityLabel: "COMMUN",
+    weight: 10,
+    tripleMultiplier: 2,
+    pairMultiplier: 1.2,
+    sprite: "gear",
+    accentClass: "text-slate-200 border-slate-400 bg-slate-500/15",
+    casinoBadge: "×2",
+  },
+  {
+    slug: "compte-offshore",
+    label: "Compte offshore",
+    shortLabel: "Offshore",
+    category: "Finance",
+    href: "/inventions/offshore",
+    rarity: "common",
+    rarityLabel: "COMMUN",
+    weight: 10,
+    tripleMultiplier: 2,
+    pairMultiplier: 1.2,
+    sprite: "eye",
+    accentClass: "text-slate-200 border-slate-400 bg-slate-500/15",
+    casinoBadge: "×2",
+  },
+  {
+    slug: "pancreas-artificiel",
+    label: "Pancréas artificiel",
+    shortLabel: "Pancréas",
+    category: "Bio-Tech",
+    href: "/inventions/pancreas",
+    rarity: "common",
+    rarityLabel: "COMMUN",
+    weight: 10,
+    tripleMultiplier: 2,
+    pairMultiplier: 1.2,
+    sprite: "hourglass",
+    image: "/images/popups/pancreasPOPUP.webp",
+    accentClass: "text-slate-200 border-slate-400 bg-slate-500/15",
+    casinoBadge: "×2",
+  },
+
+  // --- 4 ITEMS RARES ---
+  {
+    slug: "mardi-poulet",
+    label: "Le Mardi Poulet",
+    shortLabel: "Mardi Poulet",
+    category: "Gastronomie",
+    href: "/inventions/mardi-poulet",
+    rarity: "rare",
+    rarityLabel: "★ RARE",
+    weight: 5,
+    tripleMultiplier: 6,
+    pairMultiplier: 2,
+    sprite: "sun",
+    image: "/images/popups/POPUPKFC.webp",
+    accentClass: "text-amber-300 border-amber-300 bg-amber-400/15",
+    casinoBadge: "★ ×6",
+  },
+  {
+    slug: "le-covid",
+    label: "Le Covid",
+    shortLabel: "Le Covid",
+    category: "Histoire",
+    href: "/inventions/covid",
+    rarity: "rare",
+    rarityLabel: "★ RARE",
+    weight: 5,
+    tripleMultiplier: 6,
+    pairMultiplier: 2,
+    sprite: "eye",
+    accentClass: "text-amber-300 border-amber-300 bg-amber-400/15",
+    casinoBadge: "★ ×6",
+  },
+  {
+    slug: "desassembleur-atomique",
+    label: "Désassembleur atomique",
+    shortLabel: "Désassembleur",
+    category: "Quantique",
+    href: "/inventions/desassembleur",
+    rarity: "rare",
+    rarityLabel: "★ RARE",
+    weight: 5,
+    tripleMultiplier: 6,
+    pairMultiplier: 2,
+    sprite: "atom",
+    accentClass: "text-amber-300 border-amber-300 bg-amber-400/15",
+    casinoBadge: "★ ×6",
+  },
+  {
+    slug: "chaussures-vitesse",
+    label: "Les chaussures qui vont vite",
+    shortLabel: "Chaussures",
+    category: "Mobilité",
+    href: "/inventions/chaussures",
+    rarity: "rare",
+    rarityLabel: "★ RARE",
+    weight: 5,
+    tripleMultiplier: 6,
+    pairMultiplier: 2,
+    sprite: "bolt",
+    image: "/images/popups/CHAUSSURE.webp",
+    accentClass: "text-amber-300 border-amber-300 bg-amber-400/15",
+    casinoBadge: "★ ×6",
+  },
+
+  // --- 2 ITEMS SPÉCIAUX (LÉGENDAIRES) ---
+  {
+    slug: "tmax",
+    label: "TMAX",
+    shortLabel: "TMAX",
+    category: "Légende",
+    href: "/inventions/tmax",
+    rarity: "legendary",
+    rarityLabel: "✦ SPÉCIAL",
+    weight: 4,
+    tripleMultiplier: 15,
+    pairMultiplier: 3.5,
+    sprite: "rocket",
+    image: "/images/popups/TMAXPOPUP.webp",
+    accentClass: "text-emerald-300 border-emerald-300 bg-emerald-400/20",
+    casinoBadge: "✦ ×15",
+  },
+  {
+    slug: "puff-quantique",
+    label: "Puff quantique",
+    shortLabel: "Puff",
+    category: "Quantique",
+    href: "/inventions/puff",
+    rarity: "legendary",
+    rarityLabel: "✦ SPÉCIAL",
+    weight: 3,
+    tripleMultiplier: 25,
+    pairMultiplier: 5,
+    sprite: "atom",
+    image: "/images/popups/puffPOPUP.webp",
+    accentClass: "text-cyan-300 border-cyan-300 bg-cyan-400/20",
+    casinoBadge: "✦ ×25",
+  },
+];
 
 const WIN_PARTICLES = [
   { tx: "-140px", ty: "-95px", delay: "0s" },
@@ -78,38 +285,6 @@ const WIN_PARTICLES = [
   { tx: "-125px", ty: "55px", delay: "0.2s" },
   { tx: "130px", ty: "60px", delay: "0.24s" },
 ] as const;
-
-const SLOT_VISUAL_SLOTS: Array<{
-  family: TechFamily;
-  accentClass: string;
-  casinoBadge: string;
-  sprites: [SpriteKey, SpriteKey, SpriteKey];
-}> = [
-  {
-    family: "pascal",
-    accentClass: "text-amber-300 border-amber-300 bg-amber-400/15",
-    casinoBadge: "777",
-    sprites: ["gear", "gear", "gear"],
-  },
-  {
-    family: "eco",
-    accentClass: "text-emerald-300 border-emerald-300 bg-emerald-400/15",
-    casinoBadge: "BAR",
-    sprites: ["sun", "bolt", "sun"],
-  },
-  {
-    family: "quantum",
-    accentClass: "text-cyan-300 border-cyan-300 bg-cyan-400/15",
-    casinoBadge: "♦",
-    sprites: ["atom", "chip", "rocket"],
-  },
-  {
-    family: "chrono",
-    accentClass: "text-rose-300 border-rose-300 bg-rose-400/15",
-    casinoBadge: "★",
-    sprites: ["hourglass", "eye", "hourglass"],
-  },
-];
 
 function PixelSprite({
   sprite,
@@ -221,6 +396,35 @@ function PixelSprite({
   );
 }
 
+function SlotItemVisual({
+  symbol,
+  size = "main",
+}: {
+  symbol: ReelSymbol;
+  size?: "main" | "preview";
+}) {
+  if (symbol.image) {
+    return (
+      <img
+        src={symbol.image}
+        alt={symbol.label}
+        className={
+          size === "main"
+            ? "h-full w-full object-cover"
+            : "h-6 w-10 rounded-xs border border-amber-300/40 object-cover"
+        }
+      />
+    );
+  }
+
+  return (
+    <PixelSprite
+      sprite={symbol.sprite}
+      sizeClass={size === "main" ? "h-10 w-10" : "h-6 w-6"}
+    />
+  );
+}
+
 function PixelAvatar({ variant }: { variant: "pascal" | "mere" }) {
   return (
     <svg
@@ -254,29 +458,34 @@ function PixelAvatar({ variant }: { variant: "pascal" | "mere" }) {
 }
 
 /**
- * Construit les 3 rouleaux (4 crans chacun) directement depuis les rubriques du musée.
+ * Construit les 3 rouleaux (12 crans chacun) avec un décalage circulaire par rouleau.
  */
 function buildMuseumReels(): [ReelSymbol[], ReelSymbol[], ReelSymbol[]] {
   const buildReel = (reelIdx: 0 | 1 | 2): ReelSymbol[] =>
-    SLOT_VISUAL_SLOTS.map((slot, slotIdx) => {
-      // Décalage circulaire par rouleau pour varier les rubriques affichées
-      const rubric =
-        MUSEUM_RUBRICS[(slotIdx + reelIdx) % MUSEUM_RUBRICS.length];
+    SLOT_ITEMS_CATALOG.map((_, idx) => {
+      const item =
+        SLOT_ITEMS_CATALOG[(idx + reelIdx * 4) % SLOT_ITEMS_CATALOG.length];
       return {
-        id: `r${reelIdx + 1}-${rubric.slug}-${slotIdx}`,
-        label: rubric.title,
-        shortLabel: rubric.shortTitle,
-        category: rubric.category,
-        href: rubric.href,
-        family: slot.family,
-        familyName: rubric.category.toUpperCase(),
-        sprite: slot.sprites[reelIdx],
-        accentClass: slot.accentClass,
-        casinoBadge: slot.casinoBadge,
+        ...item,
+        id: `r${reelIdx + 1}-${item.slug}`,
+        familyName: `${item.rarityLabel} • ${item.category.toUpperCase()}`,
       };
     });
 
   return [buildReel(0), buildReel(1), buildReel(2)];
+}
+
+/**
+ * Tirage pondéré selon la rareté de chaque item sur un rouleau.
+ */
+function pickWeightedReelIndex(reel: ReelSymbol[]): number {
+  const totalWeight = reel.reduce((sum, item) => sum + item.weight, 0);
+  let roll = Math.random() * totalWeight;
+  for (let i = 0; i < reel.length; i += 1) {
+    roll -= reel[i].weight;
+    if (roll <= 0) return i;
+  }
+  return 0;
 }
 
 export function SlotMachine() {
@@ -284,7 +493,10 @@ export function SlotMachine() {
 
   const reelSymbols = useMemo(() => buildMuseumReels(), []);
 
-  const [indices, setIndices] = useState<[number, number, number]>([0, 2, 1]);
+  // Nombre total d'items uniques sur la machine (12) pour le succès "Collectionneurs"
+  const totalUniqueSymbols = SLOT_ITEMS_CATALOG.length;
+
+  const [indices, setIndices] = useState<[number, number, number]>([10, 0, 6]);
   const [bet, setBet] = useState<number>(10);
   const [isSpinning, setIsSpinning] = useState<boolean>(false);
   const [isGeneratingAi, setIsGeneratingAi] = useState<boolean>(false);
@@ -323,35 +535,45 @@ export function SlotMachine() {
     const s2 = reelSymbols[1][combo[1]];
     const s3 = reelSymbols[2][combo[2]];
     const code = `${s1.shortLabel}-${s2.shortLabel}-${s3.shortLabel}`;
-    const familyChain = `${s1.family}-${s2.family}-${s3.family}`;
 
-    if (s1.family === s2.family && s2.family === s3.family) {
+    // 1. 3 items identiques (Jackpot Commun ×2, Rare ×6, TMAX ×15, Puff ×25)
+    if (s1.slug === s2.slug && s2.slug === s3.slug) {
+      const isSpecial = s1.rarity === "legendary";
       return {
-        tier: "jackpot",
-        tierLabel: "★ JACKPOT DE LIGNÉE (×5) ★",
-        multiplier: 5,
+        tier: isSpecial ? "legendary" : "jackpot",
+        tierLabel: isSpecial
+          ? `✦ JACKPOT SPÉCIAL ${s1.label.toUpperCase()} (×${s1.tripleMultiplier}) ✦`
+          : `★ TRIPLE ${s1.label.toUpperCase()} (×${s1.tripleMultiplier}) ★`,
+        multiplier: s1.tripleMultiplier,
         code,
       };
     }
 
-    if (s1.family === s2.family || s2.family === s3.family) {
+    // 2. 2 items identiques adjacents (Paire Commun ×1.2, Rare ×2, TMAX ×3.5, Puff ×5)
+    if (s1.slug === s2.slug || s2.slug === s3.slug) {
+      const matchedItem = s1.slug === s2.slug ? s1 : s2;
       return {
         tier: "synergy",
-        tierLabel: "◆ SYNERGIE DE SALLES (×1.5)",
-        multiplier: 1.5,
+        tierLabel: `◆ DOUBLE ${matchedItem.label.toUpperCase()} (×${matchedItem.pairMultiplier})`,
+        multiplier: matchedItem.pairMultiplier,
         code,
       };
     }
 
-    if (CYCLIC_ORDERS.has(familyChain)) {
+    // 3. Trio d'items Rares ou Spéciaux différents (×2.5)
+    const allHighRarity = [s1, s2, s3].every(
+      (item) => item.rarity === "rare" || item.rarity === "legendary"
+    );
+    if (allHighRarity) {
       return {
         tier: "discovery",
-        tierLabel: "✦ PARCOURS DU MUSÉE (×1.2)",
-        multiplier: 1.2,
+        tierLabel: "✦ TRIO ÉLITE RARE / SPÉCIAL (×2.5)",
+        multiplier: 2.5,
         code,
       };
     }
 
+    // 4. Autres combinaisons : perte de la mise
     return {
       tier: "consolation",
       tierLabel: "✕ ASSEMBLAGE INSTABLE (×0)",
@@ -376,14 +598,21 @@ export function SlotMachine() {
     const r2 = reelSymbols[1][rivalIndices[1]];
     const r3 = reelSymbols[2][rivalIndices[2]];
 
-    // Rubriques uniques du musée tirées sur cette manche (pour accès direct)
     const uniqueHrefs = new Set<string>();
     const matchedRubrics: MuseumRubric[] = [];
     for (const sym of [s1, s2, s3]) {
       if (!uniqueHrefs.has(sym.href)) {
         uniqueHrefs.add(sym.href);
         const found = MUSEUM_RUBRICS.find((r) => r.href === sym.href);
-        if (found) matchedRubrics.push(found);
+        matchedRubrics.push(
+          found ?? {
+            slug: sym.slug,
+            title: sym.label,
+            shortTitle: sym.shortLabel,
+            category: sym.category,
+            href: sym.href,
+          }
+        );
       }
     }
 
@@ -402,12 +631,14 @@ export function SlotMachine() {
     const duelBonus = basePayout > 0 && duelWinner === "player" ? DUEL_WIN_BONUS : 0;
 
     const title =
-      pClass.tier === "jackpot"
-        ? `FUSION ULTIME : ${s1.label} × ${s3.label}`
+      pClass.tier === "legendary"
+        ? `JACKPOT LÉGENDAIRE : ${s1.label} (×${pClass.multiplier})`
+        : pClass.tier === "jackpot"
+        ? `FUSION ULTIME : ${s1.label} (×${pClass.multiplier})`
         : pClass.tier === "synergy"
         ? `Synergie : ${s1.label} + ${s2.label}`
         : pClass.tier === "discovery"
-        ? `Parcours : ${s1.shortLabel} -> ${s2.shortLabel} -> ${s3.shortLabel}`
+        ? `Collection Rare : ${s1.shortLabel} • ${s2.shortLabel} • ${s3.shortLabel}`
         : `Essai expérimental : ${s1.shortLabel} + ${s2.shortLabel}`;
 
     return {
@@ -415,29 +646,31 @@ export function SlotMachine() {
       title,
       pitch:
         basePayout > 0
-          ? `Passerelle validée entre les salles « ${s1.label} », « ${s2.label} » et « ${s3.label} ».`
-          : `Les rubriques « ${s1.shortLabel} », « ${s2.shortLabel} » et « ${s3.shortLabel} » manquent de résonance.`,
+          ? `Combinaison validée entre « ${s1.label} », « ${s2.label} » et « ${s3.label} ».`
+          : `Les items « ${s1.shortLabel} », « ${s2.shortLabel} » et « ${s3.shortLabel} » n'ont pas produit de résonance.`,
       viability:
-        pClass.tier === "jackpot"
-          ? "98 % — RENDEMENT MAX"
+        pClass.tier === "legendary"
+          ? "100 % — SURCHARGE LÉGENDAIRE"
+          : pClass.tier === "jackpot"
+          ? "96 % — RENDEMENT MAX"
           : pClass.tier === "synergy"
           ? "82 % — CIRCUIT STABLE"
           : pClass.tier === "discovery"
-          ? "74 % — PARCOURS COHÉRENT"
+          ? "76 % — RÉSONANCE RARE"
           : "41 % — COURT-CIRCUIT",
       rivalSummary: `${r1.shortLabel} × ${r2.shortLabel} -> ${r3.shortLabel}`,
       rivalTaunt:
         duelWinner === "player"
-          ? "Automate de Méré : « Votre combinaison de salles surclasse mon prototype ! »"
+          ? "Automate de Méré : « Votre tirage surclasse mon assemblage ! »"
           : duelWinner === "rival"
-          ? "Automate de Méré : « Mon assemblage du musée l'emporte sur cette manche ! »"
+          ? "Automate de Méré : « Mon prototype l'emporte sur cette manche ! »"
           : "Automate de Méré : « Égalité parfaite sur le banc d'essai ! »",
       croupierVerdict:
         duelBonus > 0
           ? `Maître Pascal : Victoire du joueur ! +${DUEL_WIN_BONUS} jetons de prime de duel.`
           : duelWinner === "rival"
           ? "Maître Pascal : L'Automate de Méré remporte le duel."
-          : "Maître Pascal : Équilibre 50/50 maintenu sur la borne.",
+          : "Maître Pascal : Équilibre maintenu sur la borne.",
       aiSource: "DUO IA...",
       multiplier: pClass.multiplier,
       basePayout,
@@ -502,23 +735,27 @@ export function SlotMachine() {
   const handleSpin = () => {
     if (isSpinning || chips < bet) return;
 
-    const betAccepted = placeBet(bet, `Borne Musée (${bet} jetons)`);
+    const chipsBeforeSpin = chips;
+    const roundBet = bet;
+
+    const betAccepted = placeBet(roundBet, `Borne Musée (${roundBet} jetons)`);
     if (!betAccepted) return;
 
     setIsSpinning(true);
     setBlueprint(null);
     casinoSound.play("spin", isMuted);
 
+    // Tirage pondéré par rareté (Commun > Rare > TMAX > Puff quantique)
     const targetIndices: [number, number, number] = [
-      Math.floor(Math.random() * reelSymbols[0].length),
-      Math.floor(Math.random() * reelSymbols[1].length),
-      Math.floor(Math.random() * reelSymbols[2].length),
+      pickWeightedReelIndex(reelSymbols[0]),
+      pickWeightedReelIndex(reelSymbols[1]),
+      pickWeightedReelIndex(reelSymbols[2]),
     ];
 
     const rivalIndices: [number, number, number] = [
-      Math.floor(Math.random() * reelSymbols[0].length),
-      Math.floor(Math.random() * reelSymbols[1].length),
-      Math.floor(Math.random() * reelSymbols[2].length),
+      pickWeightedReelIndex(reelSymbols[0]),
+      pickWeightedReelIndex(reelSymbols[1]),
+      pickWeightedReelIndex(reelSymbols[2]),
     ];
 
     const tickInterval = window.setInterval(() => {
@@ -534,7 +771,7 @@ export function SlotMachine() {
       setIndices(targetIndices);
       setIsSpinning(false);
 
-      const result = evaluateDuel(targetIndices, rivalIndices, bet);
+      const result = evaluateDuel(targetIndices, rivalIndices, roundBet);
       setBlueprint(result);
       setDiscoveredCodes((prev) =>
         prev.includes(result.code) ? prev : [result.code, ...prev]
@@ -557,10 +794,26 @@ export function SlotMachine() {
         );
       }
 
+      // Enregistrement des succès déblocables de la Machine à sous
+      const sym0 = reelSymbols[0][targetIndices[0]];
+      const sym1 = reelSymbols[1][targetIndices[1]];
+      const sym2 = reelSymbols[2][targetIndices[2]];
+
+      recordSlotRound({
+        betAmount: roundBet,
+        payout: totalGain,
+        balanceBeforeBet: chipsBeforeSpin,
+        balanceAfterRound: Math.max(0, chipsBeforeSpin - roundBet + totalGain),
+        reels: [sym0.slug, sym1.slug, sym2.slug],
+        totalCatalogSymbols: totalUniqueSymbols,
+        isJackpotOrSecret:
+          result.tier === "legendary" || result.tier === "jackpot",
+      });
+
       const playerLabels: [string, string, string] = [
-        reelSymbols[0][targetIndices[0]].label,
-        reelSymbols[1][targetIndices[1]].label,
-        reelSymbols[2][targetIndices[2]].label,
+        sym0.label,
+        sym1.label,
+        sym2.label,
       ];
       const rivalLabels: [string, string, string] = [
         reelSymbols[0][rivalIndices[0]].label,
@@ -636,7 +889,7 @@ export function SlotMachine() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-[10px] font-black uppercase tracking-[0.2em] text-violet-300">
-              ♦ GRAND SALON DU MUSÉE • 50.0% WIN RATE ♦
+              ♦ GRAND SALON DU MUSÉE • 12 ITEMS & RARETÉS ♦
             </p>
             <h2 className="mt-0.5 text-lg font-black uppercase tracking-wider text-amber-300 drop-shadow-[2px_2px_0_#000] sm:text-2xl">
               777 MUSÉE DELUXE
@@ -650,37 +903,43 @@ export function SlotMachine() {
               <span className="text-rose-300">{duelScore.rival}</span>
             </div>
             <div className="rounded border-2 border-amber-300/80 bg-black/80 px-2.5 py-1 text-amber-200 shadow-[2px_2px_0_#000]">
-              BREVETS :{" "}
-              <span className="text-white">{discoveredCodes.length}</span>/64
+              COMBINAISONS :{" "}
+              <span className="text-white">{discoveredCodes.length}</span>
             </div>
           </div>
         </div>
 
         {/* Bandeau Table des Gains Intégrée */}
-        <div className="mt-3 grid grid-cols-3 gap-1.5 rounded-lg border border-amber-400/40 bg-black/75 p-1.5 text-center text-[10px] sm:text-[11px]">
+        <div className="mt-3 grid grid-cols-2 gap-1.5 rounded-lg border border-amber-400/40 bg-black/75 p-1.5 text-center text-[10px] sm:grid-cols-4 sm:text-[11px]">
+          <div className="rounded border border-slate-400/30 bg-slate-500/10 px-1.5 py-1">
+            <span className="block font-black text-slate-200">
+              COMMUNS (6)
+            </span>
+            <span className="font-bold text-white">×2 (PAIRE ×1.2)</span>
+          </div>
           <div className="rounded border border-amber-300/30 bg-amber-500/10 px-1.5 py-1">
             <span className="block font-black text-amber-300">
-              3 IDENTIQUES
+              ★ RARES (4)
             </span>
-            <span className="font-bold text-white">JACKPOT ×5</span>
+            <span className="font-bold text-white">×6 (PAIRE ×2)</span>
           </div>
-          <div className="rounded border border-violet-400/30 bg-violet-500/10 px-1.5 py-1">
-            <span className="block font-black text-violet-300">
-              2 ADJACENTS
+          <div className="rounded border border-emerald-400/30 bg-emerald-500/10 px-1.5 py-1">
+            <span className="block font-black text-emerald-300">
+              ✦ TMAX
             </span>
-            <span className="font-bold text-white">SYNERGIE ×1.5</span>
+            <span className="font-bold text-white">×15 (PAIRE ×3.5)</span>
           </div>
           <div className="rounded border border-cyan-400/30 bg-cyan-500/10 px-1.5 py-1">
             <span className="block font-black text-cyan-300">
-              PARCOURS MUSÉE
+              ✦ PUFF QUANTIQUE
             </span>
-            <span className="font-bold text-white">PRIME ×1.2</span>
+            <span className="font-bold text-white">×25 (PAIRE ×5)</span>
           </div>
         </div>
       </div>
 
       {/* =========================================================
-          2. VITRINE MÉCANIQUE DES 3 ROULEAUX (RUBRIQUES DU MUSÉE)
+          2. VITRINE MÉCANIQUE DES 3 ROULEAUX
          ========================================================= */}
       <div className="space-y-5 p-4 sm:p-6">
         <div className="relative rounded-xl border-4 border-amber-400 bg-[#05070e] p-3 shadow-[inset_0_0_24px_rgba(0,0,0,0.95),0_0_25px_rgba(59,130,246,0.2)] sm:p-4">
@@ -733,10 +992,7 @@ export function SlotMachine() {
                     {/* Symbole supérieur (aperçu cylindre) */}
                     <div className="flex items-center gap-2 opacity-30 scale-75 select-none">
                       <span className={prevSymbol.accentClass.split(" ")[0]}>
-                        <PixelSprite
-                          sprite={prevSymbol.sprite}
-                          sizeClass="h-6 w-6"
-                        />
+                        <SlotItemVisual symbol={prevSymbol} size="preview" />
                       </span>
                       <span className="text-[10px] font-bold uppercase text-slate-300">
                         {prevSymbol.shortLabel}
@@ -756,9 +1012,11 @@ export function SlotMachine() {
                       </span>
 
                       <div
-                        className={`mb-2 flex h-16 w-16 items-center justify-center rounded-md border-2 shadow-[3px_3px_0_#000] ${activeSymbol.accentClass}`}
+                        className={`mb-2 flex h-16 items-center justify-center overflow-hidden rounded-md border-2 shadow-[3px_3px_0_#000] ${
+                          activeSymbol.image ? "w-28" : "w-16"
+                        } ${activeSymbol.accentClass}`}
                       >
-                        <PixelSprite sprite={activeSymbol.sprite} />
+                        <SlotItemVisual symbol={activeSymbol} size="main" />
                       </div>
 
                       <p className="text-xs font-black uppercase leading-tight text-white">
@@ -769,10 +1027,7 @@ export function SlotMachine() {
                     {/* Symbole inférieur (aperçu cylindre) */}
                     <div className="flex items-center gap-2 opacity-30 scale-75 select-none">
                       <span className={nextSymbol.accentClass.split(" ")[0]}>
-                        <PixelSprite
-                          sprite={nextSymbol.sprite}
-                          sizeClass="h-6 w-6"
-                        />
+                        <SlotItemVisual symbol={nextSymbol} size="preview" />
                       </span>
                       <span className="text-[10px] font-bold uppercase text-slate-300">
                         {nextSymbol.shortLabel}
@@ -907,7 +1162,7 @@ export function SlotMachine() {
         {blueprint && (
           <div
             className={`rounded-xl border-2 p-4 space-y-3 shadow-[0_10px_25px_rgba(0,0,0,0.8)] transition-all ${
-              blueprint.tier === "jackpot"
+              blueprint.tier === "legendary" || blueprint.tier === "jackpot"
                 ? "border-amber-300 bg-gradient-to-r from-amber-950/85 via-violet-950/75 to-amber-950/85"
                 : lastWinAmount > 0
                 ? "border-emerald-400 bg-emerald-950/60"
@@ -917,7 +1172,7 @@ export function SlotMachine() {
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-300/25 pb-2">
               <span
                 className={`text-xs font-black uppercase ${
-                  blueprint.tier === "jackpot"
+                  blueprint.tier === "legendary" || blueprint.tier === "jackpot"
                     ? "text-amber-300"
                     : lastWinAmount > 0
                     ? "text-emerald-300"

@@ -1,170 +1,226 @@
-import { inventionManifests } from "../../registry";
-import type { InventionEra, InventionManifest } from "../../types";
+// src/inventions/casino/components/museum-catalog.ts
 
-export type PocketColor = "green" | "red" | "black";
 export type RarityTier = "common" | "rare" | "legendary";
+export type PocketColor = "green" | "red" | "black";
 
 export type MuseumRubric = {
   slug: string;
   title: string;
   shortTitle: string;
   category: string;
-  era: InventionEra;
   href: string;
-  isRealInvention: boolean;
+  rarity?: RarityTier;
 };
 
 export type RoulettePocket = {
-  id: string;
+  id: string;           // "0", "00", "1".."36"
+  displayLabel: string; // "TMAX", "Puff quantique", ou "1".."36"
+  shortName: string;    // Nom court affiché directement sur les cases du tapis
   color: PocketColor;
   rarity: RarityTier;
   invention: string;
   category: string;
-  era: InventionEra;
   href: string;
-  isRealInvention: boolean;
 };
 
-const RED_NUMBERS = new Set([
-  1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36,
-]);
+type ItemDefinition = {
+  slug: string;
+  invention: string;
+  shortName: string;
+  category: string;
+  href: string;
+  rarity: RarityTier;
+};
 
-// 12 numéros Rares (6 rouges, 6 noirs) => 31,6 % de rareté
-const RARE_NUMBERS = new Set([
-  7, 8, 13, 14, 19, 20, 25, 26, 31, 32, 35, 36,
-]);
-
-const MUSEUM_FALLBACK_RUBRICS: MuseumRubric[] = [
+const COMMON_ITEMS: ItemDefinition[] = [
   {
-    slug: "museum-hall",
-    title: "Galerie Principale du Musée",
-    shortTitle: "Galerie",
-    category: "Exposition",
-    era: "present",
-    href: "/museum",
-    isRealInvention: false,
+    slug: "coca",
+    invention: "Coca",
+    shortName: "Coca",
+    category: "Consommation",
+    href: "/inventions/coca",
+    rarity: "common",
   },
   {
-    slug: "inventions-archive",
-    title: "Catalogue des Possibles",
-    shortTitle: "Archives",
-    category: "Archives",
-    era: "future",
-    href: "/inventions",
-    isRealInvention: false,
+    slug: "ecouteur-sans-fil",
+    invention: "Écouteur sans fil",
+    shortName: "Écouteurs",
+    category: "Audio",
+    href: "/inventions/ecouteurs",
+    rarity: "common",
   },
   {
-    slug: "pascal-lab",
-    title: "La Pascaline & Probabilités",
-    shortTitle: "Pascaline",
-    category: "Histoire",
-    era: "past",
-    href: "/museum",
-    isRealInvention: false,
+    slug: "macfrist",
+    invention: "MacFrist",
+    shortName: "MacFrist",
+    category: "Gastronomie",
+    href: "/inventions/macfrist",
+    rarity: "common",
   },
   {
-    slug: "observatory",
-    title: "Observatoire des Futurs",
-    shortTitle: "Observatoire",
-    category: "Prospective",
-    era: "future",
-    href: "/inventions",
-    isRealInvention: false,
+    slug: "casino-2-0",
+    invention: "Casino 2.0",
+    shortName: "Casino 2.0",
+    category: "Jeux",
+    href: "/inventions/casino",
+    rarity: "common",
+  },
+  {
+    slug: "compte-offshore",
+    invention: "Compte offshore",
+    shortName: "Offshore",
+    category: "Finance",
+    href: "/inventions/offshore",
+    rarity: "common",
+  },
+  {
+    slug: "pancreas-artificiel",
+    invention: "Pancréas artificiel",
+    shortName: "Pancréas",
+    category: "Bio-Tech",
+    href: "/inventions/pancreas",
+    rarity: "common",
   },
 ];
 
-function shortenTitle(title: string): string {
-  const words = title.split(" ").filter(Boolean);
-  if (words.length <= 2) return title;
-  return words.slice(0, 2).join(" ");
-}
+const RARE_ITEMS: ItemDefinition[] = [
+  {
+    slug: "mardi-poulet",
+    invention: "Le Mardi Poulet",
+    shortName: "Mardi Poulet",
+    category: "Gastronomie",
+    href: "/inventions/mardi-poulet",
+    rarity: "rare",
+  },
+  {
+    slug: "le-covid",
+    invention: "Le Covid",
+    shortName: "Le Covid",
+    category: "Histoire",
+    href: "/inventions/covid",
+    rarity: "rare",
+  },
+  {
+    slug: "desassembleur-atomique",
+    invention: "Désassembleur atomique",
+    shortName: "Désass.",
+    category: "Quantique",
+    href: "/inventions/desassembleur",
+    rarity: "rare",
+  },
+  {
+    slug: "chaussures-vitesse",
+    invention: "Les chaussures qui vont vite",
+    shortName: "Chaussures",
+    category: "Mobilité",
+    href: "/inventions/chaussures",
+    rarity: "rare",
+  },
+];
+
+const LEGENDARY_ITEMS: ItemDefinition[] = [
+  {
+    slug: "tmax",
+    invention: "TMAX",
+    shortName: "TMAX",
+    category: "Légende",
+    href: "/inventions/tmax",
+    rarity: "legendary",
+  },
+  {
+    slug: "puff-quantique",
+    invention: "Puff quantique",
+    shortName: "Puff Q.",
+    category: "Quantique",
+    href: "/inventions/puff",
+    rarity: "legendary",
+  },
+];
 
 /**
- * Liste dynamique des rubriques du musée issue de `registry.ts`.
- * Toute nouvelle invention ajoutée au projet est automatiquement intégrée.
+ * Catalogue complet des 12 rubriques / items du Musée (Machine à sous & Référentiel).
  */
-export function getMuseumRubrics(): MuseumRubric[] {
-  const registered: InventionManifest[] = inventionManifests.filter(
-    (item) => item.slug !== "casino"
-  );
+export const MUSEUM_RUBRICS: MuseumRubric[] = [
+  ...COMMON_ITEMS,
+  ...RARE_ITEMS,
+  ...LEGENDARY_ITEMS,
+].map((item) => ({
+  slug: item.slug,
+  title: item.invention,
+  shortTitle: item.shortName,
+  category: item.category,
+  href: item.href,
+  rarity: item.rarity,
+}));
 
-  const mapped: MuseumRubric[] = registered.map((item) => ({
-    slug: item.slug,
-    title: item.title,
-    shortTitle: shortenTitle(item.title),
-    category: item.category,
-    era: item.era,
-    href: `/inventions/${item.slug}`,
-    isRealInvention: true,
-  }));
+// Numéros rouges standards de la roulette américaine/européenne (18 cases)
+const RED_NUMBERS = new Set([
+  1, 3, 5, 7, 9, 12, 14, 16, 18,
+  19, 21, 23, 25, 27, 30, 32, 34, 36,
+]);
 
-  if (mapped.length === 0) return MUSEUM_FALLBACK_RUBRICS;
+// Les 12 numéros attribués aux 4 items rares (3 cases par item rare = 12/38 ≈ 31.6%)
+const RARE_NUMBER_SLOTS = new Set([3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 33, 36]);
 
-  // Complète jusqu'à 4 rubriques minimum pour alimenter les 4 crans des rouleaux
-  const result = [...mapped];
-  let fallbackIdx = 0;
-  while (result.length < 4) {
-    result.push(MUSEUM_FALLBACK_RUBRICS[fallbackIdx % MUSEUM_FALLBACK_RUBRICS.length]);
-    fallbackIdx += 1;
-  }
-  return result;
-}
+const LEGENDARY_POCKETS: RoulettePocket[] = [
+  {
+    id: "0",
+    displayLabel: "TMAX",
+    shortName: "TMAX",
+    color: "green",
+    rarity: "legendary",
+    invention: "TMAX",
+    category: "Légende",
+    href: "/inventions/tmax",
+  },
+  {
+    id: "00",
+    displayLabel: "Puff quantique",
+    shortName: "Puff Q.",
+    color: "green",
+    rarity: "legendary",
+    invention: "Puff quantique",
+    category: "Quantique",
+    href: "/inventions/puff",
+  },
+];
 
-/**
- * Génère les 38 cases de la roulette à partir des rubriques du musée.
- */
-export function buildMuseumRoulettePockets(): RoulettePocket[] {
-  const rubrics = getMuseumRubrics();
+const NUMBER_POCKETS: RoulettePocket[] = (() => {
+  let commonCursor = 0;
+  let rareCursor = 0;
 
-  const pocketSlots: Array<{ id: string; color: PocketColor; rarity: RarityTier }> = [
-    { id: "0", color: "green", rarity: "legendary" },
-    { id: "00", color: "green", rarity: "legendary" },
-    ...Array.from({ length: 36 }, (_, idx) => {
-      const n = idx + 1;
-      return {
-        id: String(n),
-        color: RED_NUMBERS.has(n) ? ("red" as const) : ("black" as const),
-        rarity: RARE_NUMBERS.has(n) ? ("rare" as const) : ("common" as const),
-      };
-    }),
-  ];
+  return Array.from({ length: 36 }, (_, idx) => {
+    const num = idx + 1;
+    const isRare = RARE_NUMBER_SLOTS.has(num);
 
-  return pocketSlots.map((slot, index) => {
-    if (slot.id === "0") {
-      return {
-        ...slot,
-        invention: "Le Musée des Possibles (Accueil)",
-        category: "Paradoxe de Pascal",
-        era: "past",
-        href: "/museum",
-        isRealInvention: false,
-      };
-    }
-    if (slot.id === "00") {
-      return {
-        ...slot,
-        invention: "Toutes les Inventions du Musée",
-        category: "Index Général",
-        era: "future",
-        href: "/inventions",
-        isRealInvention: false,
-      };
-    }
+    const assignedItem = isRare
+      ? RARE_ITEMS[rareCursor++ % RARE_ITEMS.length]
+      : COMMON_ITEMS[commonCursor++ % COMMON_ITEMS.length];
 
-    const rubric = rubrics[(index - 2) % rubrics.length];
     return {
-      ...slot,
-      invention: rubric.title,
-      category: rubric.category,
-      era: rubric.era,
-      href: rubric.href,
-      isRealInvention: rubric.isRealInvention,
+      id: String(num),
+      displayLabel: String(num),
+      shortName: assignedItem.shortName,
+      color: RED_NUMBERS.has(num) ? "red" : "black",
+      rarity: assignedItem.rarity,
+      invention: assignedItem.invention,
+      category: assignedItem.category,
+      href: assignedItem.href,
     };
   });
-}
+})();
 
-export const MUSEUM_RUBRICS: MuseumRubric[] = getMuseumRubrics();
-export const ALL_POCKETS: RoulettePocket[] = buildMuseumRoulettePockets();
+/**
+ * Les 38 cases complètes de la Roulette Royale du Musée :
+ * - 2 cases Légendaires vertes ("0" = TMAX, "00" = Puff quantique)
+ * - 24 cases Communes (6 items × 4 cases)
+ * - 12 cases Rares (4 items × 3 cases)
+ */
+export const ALL_POCKETS: RoulettePocket[] = [
+  ...LEGENDARY_POCKETS,
+  ...NUMBER_POCKETS,
+];
+
 export const POCKET_BY_ID = new Map<string, RoulettePocket>(
-  ALL_POCKETS.map((p) => [p.id, p])
+  ALL_POCKETS.map((pocket) => [pocket.id, pocket])
 );

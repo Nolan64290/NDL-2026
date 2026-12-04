@@ -560,3 +560,17 @@
     transform: translate(var(--tx), var(--ty)) scale(1.15);
   }
 }
+@keyframes popupBounce {
+  0% {
+    opacity: 0;
+    scale: 0.72;
+  }
+  70% {
+    opacity: 1;
+    scale: 1.04;
+  }
+  100% {
+    opacity: 1;
+    scale: 1;
+  }
+}
