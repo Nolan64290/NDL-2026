@@ -1,4 +1,0 @@
-.experience { display: grid; gap: 1rem; }
-.title { font-size: clamp(1.7rem, 4vw, 2.5rem); font-weight: 650; letter-spacing: -.04em; }
-.year { width: fit-content; margin: 1rem auto; color: #9bd8d0; font-size: clamp(3rem, 12vw, 7rem); font-weight: 700; letter-spacing: -.08em; }
-.slider { width: 100%; accent-color: #9bd8d0; cursor: pointer; }
