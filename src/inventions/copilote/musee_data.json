@@ -1,36 +1,36 @@
 {
   "salles": [
     {
-      "nom": "Inventions vieuses (2006-2026)",
+      "nom": "Inventions ancienne (2006-2026)",
       "oeuvres": [
         {
           "nom": "T-Max",
           "annee": 2006,
-          "salle": "Inventions vieuses (2006-2026)",
+          "salle": "Inventions ancienne (2006-2026)",
           "description": "Maxi-scooter qui conjugue confort de route et mobilité urbaine, témoin d'une époque fascinée par les machines puissantes."
         },
         {
           "nom": "Écouteurs sans fil",
           "annee": 2016,
-          "salle": "Inventions vieuses (2006-2026)",
+          "salle": "Inventions ancienne (2006-2026)",
           "description": "Petits compagnons sans fil qui libèrent l'écoute des câbles et popularisent l'audio nomade."
         },
         {
           "nom": "Coca Zéro",
           "annee": 2006,
-          "salle": "Inventions vieuses (2006-2026)",
+          "salle": "Inventions ancienne (2006-2026)",
           "description": "Canette emblématique du sans-sucre, reflet des stratégies de marque et de l'évolution des goûts de consommation."
         },
         {
           "nom": "Mardi poulet KFC",
           "annee": 2020,
-          "salle": "Inventions vieuses (2006-2026)",
+          "salle": "Inventions ancienne (2006-2026)",
           "description": "Rituel hebdomadaire de restauration rapide où calendrier, poulet frit et culture populaire se rencontrent."
         },
         {
           "nom": "Compte offshore",
           "annee": 2012,
-          "salle": "Inventions vieuses (2006-2026)",
+          "salle": "Inventions ancienne (2006-2026)",
           "description": "Dossier symbolique sur les comptes extraterritoriaux, entre mobilité des capitaux et enjeux de transparence financière."
         }
       ]

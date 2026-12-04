@@ -13,7 +13,7 @@ export function CopyTestPrompt({ prompt, testNumber }: CopyTestPromptProps) {
   async function copyPrompt() {
     try {
       await navigator.clipboard.writeText(prompt);
-      setStatus(`Requête du test ${testNumber} copiée.`);
+      setStatus("Copié !");
     } catch {
       setStatus("Copie indisponible dans ce navigateur. Sélectionnez le texte pour le copier.");
     }
@@ -29,7 +29,12 @@ export function CopyTestPrompt({ prompt, testNumber }: CopyTestPromptProps) {
       >
         Copier
       </button>
-      <span className="muted max-w-56 text-xs" role="status" aria-live="polite">
+      <span
+        className="muted max-w-56 text-xs"
+        role="status"
+        aria-live="polite"
+        aria-label={`État de la copie du test ${testNumber}`}
+      >
         {status}
       </span>
     </div>

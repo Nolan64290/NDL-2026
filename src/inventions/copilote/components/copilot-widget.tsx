@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { MessageCircle, Send, X } from "lucide-react";
-import Link from "next/link";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { Send } from "lucide-react";
+import Image from "next/image";
 import museumData from "../musee_data.json";
 import styles from "../styles.module.css";
-import { VintageMascot } from "./vintage-mascot";
+import { CopilotGrimoire } from "./copilot-grimoire";
+import { MascotteDuo } from "./MascotteDuo";
 
 const OFFLINE_REPLY =
   "Le gardien est en pause archives (mode hors-ligne activé). Voici 3 œuvres phares à découvrir :";
@@ -27,9 +28,23 @@ export function CopilotWidget() {
   );
   const [isLoading, setIsLoading] = useState(false);
   const [offlineMode, setOfflineMode] = useState(false);
+  const [mascotsVisible, setMascotsVisible] = useState(true);
   const inputRef = useRef<HTMLInputElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const dialogWasOpened = useRef(false);
+
+  function openCopilot() {
+    if (isOpen) {
+      inputRef.current?.focus();
+      return;
+    }
+    setIsOpen(true);
+  }
+
+  const handleMascotVisibilityChange = useCallback((visible: boolean) => {
+    setMascotsVisible(visible);
+    if (!visible) setIsOpen(false);
+  }, []);
 
   useEffect(() => {
     if (!isOpen) {
@@ -60,7 +75,11 @@ export function CopilotWidget() {
     if (!message || isLoading) return;
 
     const controller = new AbortController();
-    const timeoutId = window.setTimeout(() => controller.abort(), 10000);
+    let didTimeout = false;
+    const timeoutId = window.setTimeout(() => {
+      didTimeout = true;
+      controller.abort();
+    }, 10000);
     setIsLoading(true);
     setOfflineMode(false);
     setReply("Le gardien feuillette ses archives...");
@@ -91,7 +110,11 @@ export function CopilotWidget() {
       setReply(data.reply.trim());
       setQuestion("");
     } catch (error) {
-      console.error("Chat request failed; showing offline museum highlights.", error);
+      if (didTimeout) {
+        console.warn("Chat request timed out; showing offline museum highlights.");
+      } else {
+        console.warn("Chat request failed; showing offline museum highlights.", error);
+      }
       setReply(OFFLINE_REPLY);
       setOfflineMode(true);
     } finally {
@@ -101,99 +124,109 @@ export function CopilotWidget() {
   }
 
   return (
-    <aside className={styles.widget} aria-label="Mascotte du musée">
-      <section
-        id="copilot-panel"
-        className={styles.panel}
-        role="dialog"
-        aria-label="Assistant Gardien du musée"
-        hidden={!isOpen}
-      >
-        <div className={styles.guide}>
-          <VintageMascot className={styles.mascot} />
-          <div
-            className={styles.speechBubble}
-            aria-busy={isLoading}
+    <>
+      {(mascotsVisible || isOpen) && (
+        <aside
+          className={styles.widget}
+          aria-label="Mascotte du musée"
+        >
+          <section
+            id="copilot-panel"
+            className={styles.panel}
+            role="dialog"
+            aria-label="Assistant Gardien du musée"
+            hidden={!isOpen}
           >
-            <h2 className={styles.title}>Le gardien du musée</h2>
-            <p role="status" aria-live="polite" aria-atomic="true">
-              {isLoading ? "Le gardien feuillette ses archives..." : reply}
-            </p>
-            {offlineMode && (
-              <ul className={styles.offlineWorks} aria-label="Œuvres phares du musée">
-                {featuredWorks.map((work) => (
-                  <li className={styles.offlineWork} key={work.nom}>
-                    <details>
-                      <summary aria-label={`Afficher les détails de ${work.nom}, ${work.annee}`}>
-                        {work.nom} · {work.annee}
-                      </summary>
-                      <p className={styles.offlineDescription}>{work.description}</p>
-                    </details>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </div>
+            <div className={styles.bubbles}>
+              <div className={styles.replyBubble} aria-busy={isLoading}>
+                <p role="status" aria-live="polite" aria-atomic="true">
+                  {isLoading ? "Le gardien feuillette ses archives..." : reply}
+                </p>
+                {offlineMode && (
+                  <ul className={styles.offlineWorks} aria-label="Œuvres phares du musée">
+                    {featuredWorks.map((work) => (
+                      <li className={styles.offlineWork} key={work.nom}>
+                        <details>
+                          <summary
+                            aria-label={`Afficher les détails de ${work.nom}, ${work.annee}`}
+                          >
+                            {work.nom} · {work.annee}
+                          </summary>
+                          <p className={styles.offlineDescription}>{work.description}</p>
+                        </details>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <CopilotGrimoire />
+              </div>
 
-        <form className={styles.form} onSubmit={submitQuestion}>
-          <label className={styles.label} htmlFor="copilot-question">Écris-lui un message</label>
-          <div className={styles.inputRow}>
-            <input
-              id="copilot-question"
-              ref={inputRef}
-              className={styles.input}
-              type="text"
-              value={question}
-              onChange={(event) => setQuestion(event.target.value)}
-              placeholder="Une question sur le musée…"
-              maxLength={300}
-              disabled={isLoading}
-            />
+              <form
+                className={styles.inputBubble}
+                onSubmit={submitQuestion}
+                aria-label="Question au Gardien du musée"
+              >
+                <div className={styles.inputRow}>
+                  <input
+                    id="copilot-question"
+                    ref={inputRef}
+                    className={styles.input}
+                    type="text"
+                    value={question}
+                    onChange={(event) => setQuestion(event.target.value)}
+                    placeholder="Une question sur le musée…"
+                    aria-label="Votre question au Gardien"
+                    maxLength={300}
+                    disabled={isLoading}
+                  />
+                  <button
+                    className={styles.sendButton}
+                    type="submit"
+                    disabled={isLoading || !question.trim()}
+                    aria-label="Envoyer le message"
+                  >
+                    {isLoading ? (
+                      <span className={styles.loadingIndicator} aria-hidden="true" />
+                    ) : (
+                      <Send size={17} aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </section>
+
+          {mascotsVisible && (
             <button
-              className={styles.sendButton}
-              type="submit"
-              disabled={isLoading || !question.trim()}
-              aria-label="Envoyer le message"
+              className={`${styles.characterButton} ${isOpen ? styles.characterButtonOpen : ""}`}
+              type="button"
+              ref={toggleRef}
+              onClick={() => setIsOpen((open) => !open)}
+              aria-expanded={isOpen}
+              aria-controls="copilot-panel"
+              aria-haspopup="dialog"
+              aria-label={
+                isOpen ? "Fermer le dialogue du Gardien" : "Ouvrir le dialogue du Gardien"
+              }
             >
-              {isLoading ? (
-                <span className={styles.loadingIndicator} aria-hidden="true" />
-              ) : (
-                <Send size={17} aria-hidden="true" />
-              )}
+              <Image
+                className={styles.characterImage}
+                src="/mascots/pauliakov-1.png"
+                alt=""
+                width={2048}
+                height={2048}
+                priority
+              />
             </button>
-          </div>
-          <p className={styles.note}>
-            {offlineMode
-              ? "Mode hors-ligne : consulte les œuvres proposées ci-dessus."
-              : "Pose une question sur les œuvres du musée."}
-          </p>
-          <Link className={styles.documentationLink} href="/a-propos-copilote">
-            Comment marche ce guide ?
-          </Link>
-        </form>
-      </section>
-
-      <button
-        className={styles.toggle}
-        type="button"
-        ref={toggleRef}
-        onClick={() => setIsOpen((open) => !open)}
-        aria-expanded={isOpen}
-        aria-controls="copilot-panel"
-        aria-haspopup="dialog"
-        aria-label={isOpen ? "Masquer le guide" : "Afficher le guide"}
-      >
-        <span className={styles.togglePortrait} aria-hidden="true">
-          <VintageMascot className={styles.launcherMascot} aria-hidden="true" focusable="false" />
-        </span>
-        <span className={styles.toggleBadge} aria-hidden="true">
-          {isOpen ? <X size={15} /> : <MessageCircle size={15} />}
-        </span>
-        <span className={styles.toggleTooltip} aria-hidden="true">
-          {isOpen ? "Masquer le guide" : "Parler au guide"}
-        </span>
-      </button>
-    </aside>
+          )}
+        </aside>
+      )}
+      <MascotteDuo
+        copilotOpen={isOpen}
+        offlineMode={offlineMode}
+        onVisibilityChange={handleMascotVisibilityChange}
+        onOpenCopilot={openCopilot}
+      />
+    </>
   );
 }
