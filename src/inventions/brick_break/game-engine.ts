@@ -181,8 +181,8 @@ const screenBrickSpecs: ScreenBrickKind[] = [
   "code",
 ];
 const artifactModifiers: ScreenBrickModifier[] = ["inverted-colors", "upside-down", "mirror"];
-const errorBlockLabels = ["ERROR 404", "!! BUG !!", "NaN"];
-const codeBlockSnippets = ["<main>", "if (ball.x)", "return <Brick />", "className='pixel'", "game.phase", "</section>"];
+const errorBlockLabels = ["ERROR 404", "!! BUG !!", "ERROR Sémantique","NaN"];
+const codeBlockSnippets = ["<main>", "if (ball.x)", "return <Brick />", "className='pixel'", "game.phase", "</section>", "bodycount++"];
 const artifactSpriteCache = new Map<string, HTMLImageElement>();
 let gameBackground: HTMLCanvasElement | null = null;
 
@@ -416,14 +416,14 @@ export function drawGame(context: CanvasRenderingContext2D, game: Game, sprites:
     context.fillStyle = "#f6eee1";
     context.font = "22px Georgia, serif";
     context.fillText(
-      game.phase === "preparing" ? "Mise en place des artefacts" : "Plateau prêt",
+      game.phase === "preparing" ? "Mise en place des artefacts" : "C'est prêt chef",
       WIDTH / 2,
       HEIGHT / 2 - 12,
     );
     context.fillStyle = "#d9c9b8";
     context.font = "14px system-ui, sans-serif";
     context.fillText(
-      game.phase === "preparing" ? "Les œuvres prennent place…" : "Cliquez pour lancer la balle",
+      game.phase === "preparing" ? "Matchmaking en cours…" : "Clique pitxoun",
       WIDTH / 2,
       HEIGHT / 2 + 24,
     );
