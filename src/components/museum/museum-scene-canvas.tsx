@@ -4,6 +4,9 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import { Float, OrbitControls, Sparkles } from "@react-three/drei";
 import { useRef } from "react";
 import type { Mesh } from "three";
+import { museumArtifacts } from "./artifacts";
+
+const featuredArtifact = museumArtifacts[0];
 
 function Artifact() {
   const mesh = useRef<Mesh>(null);
@@ -29,8 +32,8 @@ export default function MuseumSceneCanvas() {
   return (
     <div className="panel relative aspect-[4/3] overflow-hidden">
       <div className="absolute left-5 top-5 z-10">
-        <p className="eyebrow">Artefact nº 001</p>
-        <p className="mt-1 text-sm text-slate-300">Objet non identifié</p>
+        <p className="eyebrow">Artefact nº {featuredArtifact.id}</p>
+        <p className="mt-1 text-sm text-slate-300">{featuredArtifact.title}</p>
       </div>
       <Canvas camera={{ position: [0, 0, 4.3], fov: 45 }} dpr={[1, 1.5]}>
         <color attach="background" args={["#101827"]} />

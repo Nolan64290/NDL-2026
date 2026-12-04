@@ -2,6 +2,7 @@ import type { InventionManifest } from "./types";
 
 import timeMachineManifest from "./time-machine/manifest";
 import flyingCarManifest from "./flying-car/manifest";
+import brickBreakManifest from "./brick_break/manifest";
 
 /**
  * Registre des métadonnées utilisé par le catalogue et les routes.
@@ -10,6 +11,7 @@ import flyingCarManifest from "./flying-car/manifest";
 export const inventionManifests: InventionManifest[] = [
   timeMachineManifest,
   flyingCarManifest,
+  brickBreakManifest,
 ];
 
 /**
@@ -19,6 +21,7 @@ export const inventionManifests: InventionManifest[] = [
 export const inventionLoaders = {
   "time-machine": () => import("./time-machine"),
   "flying-car": () => import("./flying-car"),
+  "brick_break": () => import("./brick_break"),
 } as const;
 
 export type InventionSlug = keyof typeof inventionLoaders;

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" fill="none">
+  <defs>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientTransform="matrix(0 90 -90 0 90 90)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#9bd8d0" stop-opacity=".24"/>
+      <stop offset="1" stop-color="#9bd8d0" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="light" width="2" height="2" x="-.5" y="-.5" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="3"/>
+    </filter>
+  </defs>
+  <circle cx="90" cy="90" r="90" fill="url(#glow)"/>
+  <g stroke="#a7eee1" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+    <path d="m90 18 53 39-20 69-66 25-28-69 61-64Z" opacity=".92"/>
+    <path d="m90 18 9 73 44-34M90 18 56 91l67 35M29 82l70 9-42 60m86-94-44 34-42-34" opacity=".72"/>
+    <circle cx="90" cy="91" r="4" fill="#c6fff5" stroke="none"/>
+  </g>
+  <g stroke="#a7eee1" stroke-linecap="round" stroke-width="2" filter="url(#light)" opacity=".72">
+    <path d="m90 18 53 39-20 69-66 25-28-69 61-64Z"/>
+    <path d="m90 18 9 73 44-34M90 18 56 91l67 35M29 82l70 9-42 60m86-94-44 34-42-34"/>
+  </g>
+</svg>

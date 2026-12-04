@@ -12,6 +12,9 @@ const inventionComponents = {
   "flying-car": dynamic(inventionLoaders["flying-car"], {
     loading: () => <div className="panel p-8 text-slate-300">Chargement de l&apos;invention…</div>,
   }),
+  "brick_break": dynamic(inventionLoaders["brick_break"], {
+    loading: () => <div className="panel p-8 text-slate-300">Chargement de l&apos;invention…</div>,
+  }),
 };
 
 type Props = { slug: string };
