@@ -505,6 +505,11 @@ const cornicePlants=[
 const wallFinish=new Image();
 wallFinish.onload=()=>render();
 wallFinish.src='mur-bleu.webp';
+const entranceDoor = new Image();
+entranceDoor.onload = () => render();
+entranceDoor.src = 'decor/porte-entree.webp';
+const doorWidth = 31, doorHeight = 53;
+
 const vineAtlas=new Image();
 vineAtlas.onload=()=>render();
 vineAtlas.src='decor/vigne-pilier.png';
@@ -820,6 +825,15 @@ function render() {
     if(wallFinish.naturalWidth){
       const texel=Math.max(0,Math.min(wallFinish.width-1,Math.floor(u*wallFinish.width)));
       ctx.drawImage(wallFinish,texel,0,1,wallFinish.height,column,top,2,bottom-top);
+    }
+    if (hit.face.ay === vaultEnd && hit.face.sy === 0 && entranceDoor.naturalWidth) {
+      // The entrance faces south: screen-right points toward decreasing world X.
+      const doorU = .5 + (stations.entree.x - hitX) / doorWidth;
+      if (doorU >= 0 && doorU < 1) {
+        const projectedHeight = doorHeight * vertical / distance;
+        ctx.drawImage(entranceDoor, Math.floor(doorU * entranceDoor.width), 0, 1, entranceDoor.height,
+          column, bottom - projectedHeight, 2, projectedHeight);
+      }
     }
     if(hit.face.ivy && vault.ivySheet.naturalWidth){
       const {sprite,start,width,height,drop}=hit.face.ivy;

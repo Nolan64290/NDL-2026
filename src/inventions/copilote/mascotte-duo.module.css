@@ -274,6 +274,11 @@
   pointer-events: auto;
 }
 
+.controls:has(> .visibilityButton[aria-pressed="false"]) {
+  flex-direction: row-reverse;
+  align-items: center;
+}
+
 .settings {
   position: relative;
 }

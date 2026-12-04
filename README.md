@@ -6,9 +6,9 @@
 - **Le Casino 2.0** est accessible depuis le bouton **Casino** de l’en-tête (`/inventions/casino`). Misez des jetons virtuels à la roulette ou à la machine à sous. Sur les rouleaux, les symboles reprennent les objets exposés au musée.
 - **Super Brick Breaker** s’ouvre depuis le bouton **Casse-briques** (`/inventions/brick_break`). Cliquez pour lancer la balle, puis déplacez la raquette pour la renvoyer et casser toutes les briques.
 
-### Easter egg du casino — Le Derby du Fisque
+### Easter egg du casino — Le Derby du fisc
 
-Ouvrez le **Casino** depuis l’en-tête du musée, puis appuyez successivement sur les touches **↑ ↑ ↓ ↓ ← → ← → B A**. Le Derby du Fisque s’ouvre dès la dernière touche.
+Ouvrez le **Casino** depuis l’en-tête du musée, puis appuyez successivement sur les touches **↑ ↑ ↓ ↓ ← → ← → B A**. Le Derby du fisc s’ouvre dès la dernière touche.
 
 ## Défi Copilote IA : Le Gardien du Musée
 
